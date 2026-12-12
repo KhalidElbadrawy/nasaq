@@ -1,5 +1,6 @@
 import { importRaci, sheetRows } from '../importRaci'
 import { useMemo, useState } from 'react'
+import { useShared } from '../room'
 import { Ink } from '../ui'
 import { useI18n, useProject } from '../App'
 import { bi, palette, uid, type Activity, type Bi, type Entity, type Line, type Phase, type Project, type Unit } from '../types'
@@ -74,7 +75,7 @@ function parseActivities(text: string, p: Project): { activities: Activity[]; ph
 export default function Setup({ next }: { next: () => void }) {
   const { t, L } = useI18n()
   const { project: p, update } = useProject()
-  const [tab, setTab] = useState<Tab>('details')
+  const [tab, setTab] = useShared<Tab>('setup.tab', 'details')
   const [paste, setPaste] = useState('')
   const [raciMsg, setRaciMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const parsed = useMemo(() => parseActivities(paste, p), [paste, p])
@@ -104,8 +105,21 @@ export default function Setup({ next }: { next: () => void }) {
           <h1>{t('setupTitle')}</h1>
           <p className="muted">{t('setupHelp')}</p>
         </div>
-        <button className="btn btn-primary" onClick={next} disabled={!ready} title={ready ? undefined : t('setupIncomplete')}>{t('toClaim')}</button>
+        <button className="btn btn-primary" onClick={next} disabled={!ready} title={ready ? undefined : t('setupIncomplete')}>{t(p.mode === 'live' ? 'lv_open' : 'toClaim')}</button>
       </div>
+
+      <section className="mode-pick" role="radiogroup" aria-label={t('mode_title')}>
+        <div className="mode-head"><h2>{t('mode_title')}</h2><p className="muted">{t('mode_help')}</p></div>
+        {(['live', 'private'] as const).map((m) => (
+          <button key={m} role="radio" aria-checked={(p.mode ?? 'private') === m} className={`mode-card ${(p.mode ?? 'private') === m ? 'on' : ''}`} onClick={() => update((x) => ({ ...x, mode: m }))}>
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {m === 'live' ? <><rect x="2.5" y="4" width="19" height="12.5" rx="2" /><path d="M8 20.5h8M12 16.5v4" /><circle cx="8" cy="10.2" r="1.6" /><circle cx="12" cy="10.2" r="1.6" /><circle cx="16" cy="10.2" r="1.6" /></> : <><rect x="7" y="2.5" width="10" height="19" rx="2.2" /><path d="M10.5 18.5h3" /><path d="M10 8.5h4M10 11.5h4" /></>}
+            </svg>
+            <b>{t(`mode_${m}` as Key)}</b>
+            <span>{t(`mode_${m}_d` as Key)}</span>
+          </button>
+        ))}
+      </section>
 
       <div className="tabs" role="tablist">
         {tabs.map((x) => (

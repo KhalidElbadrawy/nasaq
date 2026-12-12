@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useShared } from '../room'
 import { Ink, CountUp } from '../ui'
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
 import { NeedsSetup, useI18n, useProject } from '../App'
@@ -14,7 +15,7 @@ const cadences: Cadence[] = ['weekly', 'biweekly', 'monthly', 'quarterly', 'adho
 export default function Model({ toSetup }: { toSetup: () => void }) {
   const { t, lang } = useI18n()
   const { project: p } = useProject()
-  const [tab, setTab] = useState<Tab>('forums')
+  const [tab, setTab] = useShared<Tab>('model.tab', 'forums')
   const [menu, setMenu] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -415,7 +416,7 @@ function RightsTab() {
 function InteractionsTab() {
   const { t, L } = useI18n()
   const { project: p } = useProject()
-  const [sel, setSel] = useState('')
+  const [sel, setSel] = useShared('model.pair', '')
   const pairs = interactions(p)
   const W = 780
   const H = 520

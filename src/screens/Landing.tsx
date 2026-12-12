@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import heroImg from '../assets/hero.webp'
-import orbitImg from '../assets/orbit.webp'
+import layersImg from '../assets/layers.webp'
 import { useI18n } from '../App'
 import { makeSample } from '../sample'
 import { deleteProject, isPersistent, listProjects, parseProjectFile, saveProject } from '../store'
@@ -128,8 +128,22 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
 
   return (
     <div className="landing">
-      <section className="hero">
+      <section
+        className="hero"
+        onPointerMove={(e) => {
+          if (e.pointerType !== 'mouse') return
+          const r = e.currentTarget.getBoundingClientRect()
+          e.currentTarget.style.setProperty('--px', ((e.clientX - r.left) / r.width - 0.5).toFixed(3))
+          e.currentTarget.style.setProperty('--py', ((e.clientY - r.top) / r.height - 0.5).toFixed(3))
+        }}
+      >
         <img className="hero-bg" src={heroImg} alt="" aria-hidden="true" />
+        <div className="hero-fx" aria-hidden="true">
+          <b className="hero-sweep" />
+          {Array.from({ length: 22 }, (_, i) => (
+            <i key={i} style={{ ['--x' as string]: `${42 + ((i * 37) % 56)}%`, ['--d' as string]: `${7 + (i % 6) * 1.7}s`, ['--w' as string]: `${-((i * 1.9) % 11)}s`, ['--s' as string]: `${2 + (i % 3)}px` }} />
+          ))}
+        </div>
         <div className="hero-text">
           <span className="eyebrow"><i />{t('eyebrow')}</span>
           <h1>
@@ -249,7 +263,7 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
       </section>
 
       <section className="land-cta">
-        <img src={orbitImg} alt="" aria-hidden="true" />
+        <img src={layersImg} alt="" aria-hidden="true" />
         <Rise>
           <h2>{t('cta_title')}</h2>
           <p>{t('cta_sub')}</p>

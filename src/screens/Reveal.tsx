@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useShared } from '../room'
+import { commentsOf } from '../types'
 import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
 import { CountUp, Logo } from '../ui'
@@ -11,7 +13,7 @@ const tiles: Status[] = ['contested', 'unclaimed', 'noA', 'agreed']
 export default function Reveal({ next, toSetup }: { next: () => void; toSetup: () => void }) {
   const { t, L, other } = useI18n()
   const { project: p, update } = useProject()
-  const [filter, setFilter] = useState<Status | 'all'>('all')
+  const [filter, setFilter] = useShared<Status | 'all'>('reveal.filter', 'all')
   const [preview, setPreview] = useState(false)
   const [flash, setFlash] = useState(false)
   const reveal = () => {
@@ -78,6 +80,7 @@ export default function Reveal({ next, toSetup }: { next: () => void; toSetup: (
           })}
         </div>
         <div className="row">
+          {commentsOf(p, a.id).length > 0 && <span className="status status-said" title={t('said')}>{commentsOf(p, a.id).length} {t('said_n')}</span>}
           <span className={`status status-${s}`}>{t(`st_${s}` as Key)}</span>
           {orderIndex !== undefined && !revealed && (
             <>
@@ -98,7 +101,7 @@ export default function Reveal({ next, toSetup }: { next: () => void; toSetup: (
     <div className="page">
       {flash && createPortal(
         <div className="reveal-flash" aria-hidden="true">
-          <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="78" pathLength={1} /><circle className="sat" cx="100" cy="22" r="7" /></svg>
+          <Logo size={150} intro />
           <b>{t('revealing')}</b>
         </div>,
         document.body,

@@ -3,6 +3,7 @@ import { omAr, omEn } from './i18n.om'
 import { landAr, landEn } from './i18n.landing'
 import { shareAr, shareEn } from './i18n.share'
 import { posAr, posEn } from './i18n.position'
+import { liveAr, liveEn } from './i18n.live'
 
 const enBase = {
   appName: 'Nasaq',
@@ -235,7 +236,7 @@ const enBase = {
   ...shareEn,
 }
 
-const en = { ...enBase, ...posEn }
+const en = { ...enBase, ...posEn, ...liveEn }
 
 const arBase: typeof enBase = {
   appName: 'نسق',
@@ -461,6 +462,6 @@ const arBase: typeof enBase = {
 }
 
 export type Key = keyof typeof en
-const ar: typeof en = { ...arBase, ...posAr }
+const ar: typeof en = { ...arBase, ...posAr, ...liveAr }
 
 export const dict: Record<Lang, typeof en> = { en, ar }

@@ -2,7 +2,7 @@ import { motion } from 'motion/react'
 import { useI18n, useProject, type Screen } from '../App'
 import { CountUp } from '../ui'
 import { modelFindings } from '../model'
-import { isResolved, issues, progressOf, signoffState, statusOf } from '../types'
+import { finalRoles, isResolved, issues, progressOf, signoffState, statusOf } from '../types'
 import type { Key } from '../i18n'
 
 type Step = { id: Exclude<Screen, 'landing' | 'overview'>; pct: number; line: string }
@@ -25,7 +25,14 @@ export default function Overview({ go }: { go: (s: Screen) => void }) {
   const captured = ready && claimPct === 100
   const allResolved = captured && resolved === open.length
 
-  const steps: Step[] = [
+  const live = p.mode === 'live'
+  const nSettled = p.activities.filter((a) => isResolved(p, a.id)).length
+  const steps: Step[] = live ? [
+    { id: 'setup', pct: ready ? 100 : nE || nA ? 50 : 0, line: f('ov_setup', nE, nA) },
+    { id: 'live', pct: ready ? claimPct : 0, line: f('lv_count', nSettled, nA) },
+    { id: 'raci', pct: nE && ready && nSettled === nA ? Math.round((signed / nE) * 100) : 0, line: f('ov_raci', signed, nE) },
+    { id: 'model', pct: !p.forums.length ? 0 : mf.length ? 60 : 100, line: p.forums.length ? f('ov_model', p.forums.length, mf.length) : t('ov_noModel') },
+  ] : [
     { id: 'setup', pct: ready ? 100 : nE || nA ? 50 : 0, line: f('ov_setup', nE, nA) },
     { id: 'claim', pct: ready ? claimPct : 0, line: f('ov_claim', complete, nE) },
     { id: 'reveal', pct: p.revealedAt ? 100 : 0, line: p.revealedAt ? f('ov_revealed', contested, open.length) : t('ov_hidden') },
@@ -64,7 +71,7 @@ export default function Overview({ go }: { go: (s: Screen) => void }) {
         <dl className="ov-nums">
           <div><dt>{t('ov_entities')}</dt><dd><CountUp value={nE} /></dd></div>
           <div><dt>{t('ov_activities')}</dt><dd><CountUp value={nA} /></dd></div>
-          <div><dt>{t('ov_open')}</dt><dd><CountUp value={captured ? open.length - resolved : 0} /></dd></div>
+          <div><dt>{t('ov_open')}</dt><dd><CountUp value={live ? nA - nSettled : captured ? open.length - resolved : 0} /></dd></div>
           <div><dt>{t('ov_signed')}</dt><dd><CountUp value={signed} /><small>/{nE}</small></dd></div>
         </dl>
       </section>
@@ -91,7 +98,7 @@ export default function Overview({ go }: { go: (s: Screen) => void }) {
           <h2>{t('ov_entities')}</h2>
           <ul>
             {p.entities.map((e, i) => {
-              const n = Object.keys(p.claims[e.id] ?? {}).length
+              const n = live ? p.activities.filter((a) => finalRoles(p, a.id)[e.id]).length : Object.keys(p.claims[e.id] ?? {}).length
               const so = signoffState(p, e.id)
               return (
                 <motion.li key={e.id} style={{ ['--c' as string]: e.color }} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.45 + i * 0.05, duration: 0.3 }}>

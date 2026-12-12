@@ -1,4 +1,4 @@
-import { blankProject, prune, type Claim, type Project } from './types'
+import { blankProject, prune, uid, type Claim, type Project } from './types'
 
 const INVITE = 'madar-invite'
 const CLAIMS = 'madar-claims'
@@ -33,7 +33,7 @@ export function downloadInvite(p: Project, entityId: string) {
 
 /** The participant's answers, to be sent back to the facilitator. */
 export function downloadAnswers(p: Project) {
-  const e = p.entities[0]
+  const e = p.entities.find((x) => x.id === p.guest?.entityId) ?? p.entities[0]
   if (!p.guest || !e) return
   save(`${label(p.name, 'project')} - ${label(e.short.en || e.short.ar ? e.short : e.name, 'entity')}.answers.nasaq.json`, {
     format: CLAIMS,
@@ -65,7 +65,7 @@ export function parseInvite(text: string): Project {
     entities: [{ ...d.entity, units: [] }],
     phases: d.phases,
     activities: d.activities,
-    guest: { projectId: String(d.projectId) },
+    guest: { projectId: String(d.projectId), entityId: String(d.entity.id), rid: uid() },
   })
 }
 

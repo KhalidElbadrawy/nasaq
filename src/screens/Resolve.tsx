@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useShared } from '../room'
+import { Comments } from './Collect'
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { finalRoles, finalStatus, isJoint, isResolved, issues, statusOf, type Mark } from '../types'
 import type { Key } from '../i18n'
@@ -11,7 +12,7 @@ export default function Resolve({ next, toSetup }: { next: () => void; toSetup: 
   const open = issues(p)
   const agreed = p.activities.filter((a) => statusOf(p, a.id) === 'agreed')
   const firstOpen = open.find((a) => !isResolved(p, a.id)) ?? open[0] ?? agreed[0]
-  const [selId, setSelId] = useState(firstOpen?.id ?? '')
+  const [selId, setSelId] = useShared('resolve.sel', firstOpen?.id ?? '')
   if (!p.entities.length || !p.activities.length) return <NeedsSetup toSetup={toSetup} />
 
   const all = [...open, ...agreed]
@@ -135,6 +136,8 @@ export default function Resolve({ next, toSetup }: { next: () => void; toSetup: 
               )
             })}
           </div>
+
+          <Comments activityId={a.id} />
 
           <div className="checks" aria-live="polite">
             <p className={nA === 1 || joint ? 'check-ok' : 'check-bad'}>

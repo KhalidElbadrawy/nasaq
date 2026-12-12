@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react'
+import { useShared } from '../room'
 import { Ink } from '../ui'
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { finalRoles, finalStatus, findings, isJoint, signoffState, sliceOf, type Entity, type Role } from '../types'
@@ -11,9 +12,9 @@ type Format = 'excel' | 'word' | 'ppt'
 export default function Raci({ toSetup }: { toSetup: () => void }) {
   const { t, L, other, date, lang } = useI18n()
   const { project: p, update } = useProject()
-  const [tab, setTab] = useState<Tab>('matrix')
-  const [slice, setSlice] = useState('all')
-  const [sel, setSel] = useState<{ a: string; e: string } | null>(null)
+  const [tab, setTab] = useShared<Tab>('raci.tab', 'matrix')
+  const [slice, setSlice] = useShared('raci.slice', 'all')
+  const [sel, setSel] = useShared<{ a: string; e: string } | null>('raci.sel', null)
   const [menu, setMenu] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -164,10 +165,10 @@ export default function Raci({ toSetup }: { toSetup: () => void }) {
                     <i className={`rc rc-${selCell.role}`}>{selCell.role}</i>
                     <span><b>{L(selEnt.name)}</b><br />{L(selAct.title)}</span>
                   </p>
-                  <p>{t(selCell.from === 'claim' ? 'traceClaim' : 'traceResolved')}</p>
+                  <p>{t(selCell.from === 'claim' ? 'traceClaim' : p.mode === 'live' ? 'traceLive' : 'traceResolved')}</p>
                   {selContested && <p className="warn">{t('traceContested')}</p>}
                   <dl>
-                    <dt>{t('source')}</dt><dd>{t(selCell.from === 'claim' ? 'step_claim' : 'step_resolve')}</dd>
+                    <dt>{t('source')}</dt><dd>{t(selCell.from === 'claim' ? 'step_claim' : p.mode === 'live' ? 'step_live' : 'step_resolve')}</dd>
                     {selWhen && (<><dt>{t('when')}</dt><dd>{date(selWhen, true)}</dd></>)}
                     {selNote && (<><dt>{t('traceNote')}</dt><dd className="note-text">{selNote}</dd></>)}
                   </dl>

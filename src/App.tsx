@@ -1,7 +1,11 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { type Bi, type Lang, type Project, prune } from './types'
 import { dict, type Key } from './i18n'
-import { downloadProject, saveProject } from './store'
+import { downloadProject, listProjects, saveProject } from './store'
+import { fromOutline, unpack } from './codes'
+import { isRoom, listen, sendScroll, sendState, setOnHello, type RoomState } from './room'
+import Live from './screens/Live'
+import { Collector, Holding, JoinScan } from './screens/Collect'
 import Landing from './screens/Landing'
 import Setup from './screens/Setup'
 import Claim from './screens/Claim'
@@ -14,7 +18,7 @@ import { Ink, Logo } from './ui'
 import { modelFindings } from './model'
 import { isResolved, issues, progressOf, signoffState } from './types'
 
-export type Screen = 'landing' | 'overview' | 'setup' | 'claim' | 'reveal' | 'resolve' | 'raci' | 'model'
+export type Screen = 'landing' | 'overview' | 'setup' | 'claim' | 'reveal' | 'resolve' | 'raci' | 'model' | 'live'
 
 type Ctx = {
   lang: Lang
@@ -32,7 +36,9 @@ type PCtx = { project: Project; update: (fn: (p: Project) => Project) => void }
 const ProjectCtx = createContext<PCtx>(null!)
 export const useProject = () => useContext(ProjectCtx)
 
-const steps: Screen[] = ['setup', 'claim', 'reveal', 'resolve', 'raci', 'model']
+const privateSteps: Screen[] = ['setup', 'claim', 'reveal', 'resolve', 'raci', 'model']
+const liveSteps: Screen[] = ['setup', 'live', 'raci', 'model']
+export const stepsOf = (p: Project | null) => (p?.mode === 'live' ? liveSteps : privateSteps)
 
 export default function App() {
   const [lang, setLang] = useState<Lang>('en')
@@ -64,7 +70,8 @@ export default function App() {
     if (document.fullscreenElement) document.exitFullscreen?.()
     else document.documentElement.requestFullscreen?.().catch(() => {})
   }
-  const [splash, setSplash] = useState(() => typeof matchMedia === 'undefined' || !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [splash, setSplash] = useState(() => !isRoom && !/^#[jc](=|$)/.test(location.hash) && (typeof matchMedia === 'undefined' || !matchMedia('(prefers-reduced-motion: reduce)').matches))
+  const [join, setJoin] = useState<'' | 'j' | 'c'>('')
   useEffect(() => {
     const h = setTimeout(() => setSplash(false), 1900)
     // A soft light follows the pointer across cards.
@@ -87,9 +94,54 @@ export default function App() {
     document.title = dict[lang].appName
   }, [lang])
 
+  // A phone that scanned a room code arrives with the project outline in the address.
+  const joinWith = async (packed: string, collector: boolean) => {
+    try {
+      const fresh = fromOutline(await unpack(packed), collector)
+      const mine = (await listProjects()).find((x) => x.guest?.projectId === fresh.guest!.projectId && !!x.guest.collector === collector)
+      const p = mine ?? fresh
+      if (!mine) await saveProject(p)
+      setJoin('')
+      setProject(p)
+      setScreen('claim')
+    } catch { setJoin('') }
+  }
+  useEffect(() => {
+    const m = /^#([jc])(?:=(.+))?$/.exec(location.hash)
+    if (!m) return
+    history.replaceState(null, '', location.pathname + location.search)
+    if (m[2]) joinWith(m[2], m[1] === 'c')
+    else setJoin(m[1] as 'j' | 'c')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // The room display follows the lead's window.
+  useEffect(() => {
+    if (!isRoom) return
+    document.documentElement.classList.add('room')
+    return listen(
+      (s: RoomState) => { setProject(s.project); setScreen(s.screen as Screen); setLang(s.lang); setTheme(s.theme) },
+      (y) => window.scrollTo({ top: y * Math.max(0, document.documentElement.scrollHeight - innerHeight), behavior: 'smooth' }),
+    )
+  }, [])
+  useEffect(() => {
+    if (isRoom) return
+    const push = () => sendState({ project: latest.current, screen, lang, theme, scroll: 0 })
+    push()
+    setOnHello(push)
+    return () => setOnHello(null)
+  }, [project, screen, lang, theme])
+  useEffect(() => {
+    if (isRoom) return
+    let h = 0
+    const on = () => { clearTimeout(h); h = window.setTimeout(() => sendScroll(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)), 60) }
+    addEventListener('scroll', on, { passive: true })
+    return () => { removeEventListener('scroll', on); clearTimeout(h) }
+  }, [])
+
   // Auto-save shortly after every change.
   useEffect(() => {
-    if (!project) return
+    if (!project || isRoom) return
     setSaved(false)
     const h = setTimeout(() => saveProject(project).then(() => setSaved(true)), 250)
     return () => clearTimeout(h)
@@ -107,13 +159,18 @@ export default function App() {
   const openProject = (p: Project) => {
     setProject(p)
     setScreen(p.guest ? 'claim' : p.entities.length && p.activities.length ? 'overview' : 'setup')
+    setJoin('')
   }
   const goHome = async () => {
     if (latest.current) await saveProject(latest.current)
     setProject(null)
     setScreen('landing')
   }
-  const update = (fn: (p: Project) => Project) => setProject((p) => (p ? prune({ ...fn(p), updatedAt: Date.now() }) : p))
+  const update = (fn: (p: Project) => Project) => { if (!isRoom) setProject((p) => (p ? prune({ ...fn(p), updatedAt: Date.now() }) : p)) }
+  const steps = stepsOf(project)
+  const collector = !!project?.guest?.collector
+  // The big screen never shows a position before the reveal.
+  const roomHold = isRoom && !!project && project.mode !== 'live' && !project.revealedAt && !['overview', 'setup'].includes(screen)
 
   const stepDone = (() => {
     const p = project
@@ -121,6 +178,7 @@ export default function App() {
     const ready = p.entities.length > 0 && p.activities.length > 0
     const captured = ready && progressOf(p) === 100
     const settled = captured && issues(p).every((a) => isResolved(p, a.id))
+    if (p.mode === 'live') return [ready, settled, settled && p.entities.every((e) => signoffState(p, e.id) === 'confirmed'), p.forums.length > 0 && modelFindings(p).length === 0]
     return [ready, captured, ready && !!p.revealedAt, settled, settled && p.entities.every((e) => signoffState(p, e.id) === 'confirmed'), p.forums.length > 0 && modelFindings(p).length === 0]
   })()
 
@@ -147,29 +205,30 @@ export default function App() {
         )}
         <div className="spacer" />
         {project?.sample && <span className="pill-light">{ctx.t('sample')}</span>}
-        {project?.guest && <span className="pill-light">{ctx.t('guestBadge')}</span>}
-        {project && !project.guest && (
+        {project?.guest && <span className="pill-light">{ctx.t(collector ? 'col_badge' : 'guestBadge')}</span>}
+        {isRoom && <span className="pill-light">{ctx.t('room_badge')}</span>}
+        {(isRoom || (project && !project.guest)) && (
           <button className="theme-btn" onClick={togglePresent} aria-pressed={present} aria-label={ctx.t(present ? 'presentExit' : 'present')} title={ctx.t(present ? 'presentExit' : 'present')}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{present ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}</svg>
           </button>
         )}
-        {project && (
+        {project && !isRoom && (
           <button className="theme-btn theme-toggle" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={ctx.t(theme === 'dark' ? 'themeLight' : 'themeDark')} title={ctx.t(theme === 'dark' ? 'themeLight' : 'themeDark')}>
             {theme === 'dark'
               ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
               : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" /></svg>}
           </button>
         )}
-        <div className="lang" role="group" aria-label="Language">
+        {!isRoom && <div className="lang" role="group" aria-label="Language">
           <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
           <button className={lang === 'ar' ? 'on' : ''} onClick={() => setLang('ar')}>عربي</button>
-        </div>
+        </div>}
       </header>
 
       {project && !project.guest && (
         <nav className="stepper" aria-label={ctx.t('stagesLabel')}>
           <button className={`step-home ${screen === 'overview' ? 'on' : ''}`} onClick={() => setScreen('overview')} aria-label={ctx.t('step_overview')} title={ctx.t('step_overview')} aria-current={screen === 'overview' ? 'step' : undefined}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" /><circle cx="18.6" cy="6.6" r="1.6" fill="currentColor" stroke="none" /></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 12.5 9 5 9-5" /><path d="m3 16.5 9 5 9-5" /></svg>
             {screen === 'overview' && <Ink id="step-ink" />}
           </button>
           {steps.map((s, i) => (
@@ -187,12 +246,21 @@ export default function App() {
       )}
 
       <main>
-        {!project || screen === 'landing' ? (
+        {isRoom && !project ? (
+          <div className="page"><div className="curtain"><Logo size={72} intro /><h1>{ctx.t('room_wait')}</h1><p className="muted">{ctx.t('room_waitHelp')}</p></div></div>
+        ) : join && !project ? (
+          <JoinScan collector={join === 'c'} onText={(x) => joinWith(x, join === 'c')} />
+        ) : !project || screen === 'landing' ? (
           <Landing open={openProject} />
+        ) : roomHold ? (
+          <ProjectCtx.Provider value={{ project, update }}><div className="page wide"><Holding /></div></ProjectCtx.Provider>
+        ) : collector ? (
+          <ProjectCtx.Provider value={{ project, update }}><Collector /></ProjectCtx.Provider>
         ) : (
           <ProjectCtx.Provider value={{ project, update }}>
             {screen === 'overview' && !project.guest && <Overview go={setScreen} />}
-            {screen === 'setup' && !project.guest && <Setup next={() => setScreen('claim')} />}
+            {screen === 'setup' && !project.guest && <Setup next={() => setScreen(project.mode === 'live' ? 'live' : 'claim')} />}
+            {screen === 'live' && !project.guest && <Live next={() => setScreen('raci')} toSetup={() => setScreen('setup')} />}
             {(screen === 'claim' || project.guest) && <Claim next={() => setScreen('reveal')} toSetup={() => setScreen('setup')} />}
             {screen === 'reveal' && !project.guest && <Reveal next={() => setScreen('resolve')} toSetup={() => setScreen('setup')} />}
             {screen === 'resolve' && !project.guest && <Resolve next={() => setScreen('raci')} toSetup={() => setScreen('setup')} />}

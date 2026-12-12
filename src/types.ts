@@ -23,7 +23,17 @@ export type Project = {
   client: Bi
   sample?: boolean
   /** Set on a participant copy opened from an invitation. It holds the facilitator's project id. */
-  guest?: { projectId: string }
+  guest?: { projectId: string; entityId?: string; rid?: string; collector?: boolean }
+  /** How positions are captured: privately by each entity, or assigned live on the shared board. Older files have none, which means private. */
+  mode?: 'private' | 'live'
+  /** responses[rid]: one person's answers, received by code. Several people can answer for one entity. */
+  responses?: Record<string, Resp>
+  /** hiddenNotes['rid|activityId']: written comments the lead chose not to show. */
+  hiddenNotes?: Record<string, true>
+  /** Where the lead reads positions before the reveal. On 'phone' this device shows counts only. */
+  readOn?: 'laptop' | 'phone'
+  /** parked[activityId]: left open on the live board, to be settled later. */
+  parked?: Record<string, true>
   createdAt: number
   updatedAt: number
   entities: Entity[]
@@ -55,6 +65,9 @@ export type Project = {
   /** joint[activityId]: the room decided on purpose that more than one entity is Accountable. */
   joint: Record<string, true>
 }
+
+/** One person's answers for one entity. It carries no name. */
+export type Resp = { entityId: string; claims: Record<string, Claim>; notes: Record<string, string>; at: number }
 
 export type Signoff = {
   status: 'confirmed' | 'changes'
@@ -119,6 +132,7 @@ export function issues(p: Project): Activity[] {
 export const isResolved = (p: Project, activityId: string) => !!p.done[activityId] && finalStatus(p, activityId) === 'agreed'
 
 export function progressOf(p: Project): number {
+  if (p.mode === 'live') return p.activities.length ? Math.round((p.activities.filter((a) => isResolved(p, a.id)).length / p.activities.length) * 100) : 0
   const total = p.entities.length * p.activities.length
   if (!total) return 0
   let placed = 0
@@ -213,6 +227,8 @@ export function prune(p: Project): Project {
     placement: Object.fromEntries(Object.entries(p.placement ?? {}).filter(([k, v]) => actIds.has(k) && (v === 'own' || forumIds.has(v)))),
     escalation: (p.escalation ?? []).map((l) => ({ ...l, owner: entIds.has(l.owner) || forumIds.has(l.owner) ? l.owner : '' })),
     joint: Object.fromEntries(Object.entries(p.joint ?? {}).filter(([k]) => actIds.has(k))),
+    parked: Object.fromEntries(Object.entries(p.parked ?? {}).filter(([k]) => actIds.has(k))),
+    responses: Object.fromEntries(Object.entries(p.responses ?? {}).filter(([, r]) => entIds.has(r.entityId))),
     holders: Object.fromEntries(Object.entries(p.holders ?? {}).filter(([k, v]) => actIds.has(k.split('|')[0]) && nodes.has(v))),
     lines: p.lines.filter((l) => nodes.has(l.from) && nodes.has(l.to)),
     claims: filterMap(p.claims, entIds, actIds),
@@ -254,4 +270,59 @@ export function blankProject(): Project {
     holders: {},
     joint: {},
   }
+}
+
+/** How the people of one entity answered for one activity. */
+export function spreadOf(p: Project, entityId: string, activityId: string) {
+  const out = { A: 0, R: 0, N: 0, n: 0 }
+  for (const r of Object.values(p.responses ?? {})) {
+    if (r.entityId !== entityId) continue
+    const c = r.claims[activityId]
+    if (!c) continue
+    out[c]++
+    out.n++
+  }
+  return out
+}
+
+/** People who answered for an entity. */
+export const respondents = (p: Project, entityId: string) => Object.values(p.responses ?? {}).filter((r) => r.entityId === entityId).length
+
+/**
+ * Sets each entity's position from the answers of its people: the most frequent answer wins,
+ * and a tie goes to the stronger claim. Entities with no answers by code keep what was entered by hand.
+ */
+export function applyResponses(p: Project): Project {
+  const claims = { ...p.claims }
+  const meta = { ...p.claimMeta }
+  const now = Date.now()
+  for (const e of p.entities) {
+    if (!respondents(p, e.id)) continue
+    const c: Record<string, Claim> = {}
+    const m: Record<string, number> = {}
+    for (const a of p.activities) {
+      const s = spreadOf(p, e.id, a.id)
+      if (!s.n) continue
+      const best: Claim = s.A >= s.R && s.A >= s.N ? 'A' : s.R >= s.N ? 'R' : 'N'
+      c[a.id] = best
+      m[a.id] = p.claims[e.id]?.[a.id] === best ? p.claimMeta[e.id]?.[a.id] ?? now : now
+    }
+    claims[e.id] = c
+    meta[e.id] = m
+  }
+  return { ...p, claims, claimMeta: meta }
+}
+
+/** Written comments for one activity, by entity. */
+export function commentsOf(p: Project, activityId: string, withHidden = false) {
+  const out: { key: string; entityId: string; text: string; hidden: boolean }[] = []
+  for (const [rid, r] of Object.entries(p.responses ?? {})) {
+    const text = r.notes?.[activityId]?.trim()
+    if (!text) continue
+    const key = `${rid}|${activityId}`
+    const hidden = !!p.hiddenNotes?.[key]
+    if (hidden && !withHidden) continue
+    out.push({ key, entityId: r.entityId, text, hidden })
+  }
+  return out
 }
