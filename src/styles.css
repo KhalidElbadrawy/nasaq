@@ -1002,3 +1002,81 @@ html.present .stepper .btn-quiet, html.present .save-state, html.present .pill-l
 [data-theme='dark'] .decision.joint-tag { color: #a9c1ff; border-color: #6c8bff; }
 
 .decider + .decider { margin-block-start: 8px; padding-block-start: 8px; border-block-start: 1px dashed var(--line); }
+
+/* ---------- Collaboration model ---------- */
+.collab { margin-block-start: 18px; }
+.collab h2 { margin: 0 0 4px; }
+.collab .table-wrap { margin-block-start: 12px; }
+.collab td { vertical-align: top; }
+.collab td small { display: block; margin-block-start: 2px; line-height: 1.45; }
+.co-modes { display: flex; flex-wrap: wrap; gap: 6px; }
+.co-mode { display: inline-flex; gap: 6px; align-items: center; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--tint-2); border: 1px solid var(--line); white-space: nowrap; }
+.co-mode b { font-weight: 800; }
+.co-joint { border-color: var(--cobalt); color: var(--accent); }
+
+/* ---------- nasaq: name and positioning ---------- */
+.brand { letter-spacing: -.01em; }
+.hero-text .hero-tag { margin: -6px 0 14px; font-size: clamp(18px, 1.7vw, 23px); font-weight: 700; color: #8fd9ff; letter-spacing: -.005em; animation: word .7s var(--ease-out) .55s both; }
+.pil-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.pil-grid > div { display: flex; }
+.pil-card { padding: 22px 20px; flex: 1; }
+.pil-card h3 { margin: 14px 0 6px; font-size: 18px; color: #fff; }
+.pil-card p { margin: 0; font-size: 14px; line-height: 1.55; color: rgba(255, 255, 255, .74); }
+.pil-ic { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 12px; color: #fff; background: linear-gradient(140deg, rgba(30, 73, 226, .9), rgba(114, 19, 234, .9)); box-shadow: 0 10px 24px -10px rgba(114, 19, 234, .9); }
+@media (max-width: 1100px) { .pil-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .pil-grid { grid-template-columns: 1fr; } }
+
+/* ---------- nasaq mark ---------- */
+.logo { flex: none; overflow: visible; filter: drop-shadow(0 4px 10px rgba(0, 20, 90, .35)); }
+.logo-l, .logo-g { transition: transform .35s var(--ease-out); }
+.wordmark { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.wordmark i, .splash b i { font-style: normal; color: var(--pacific); }
+@media (hover: hover) and (pointer: fine) {
+  .brand:hover .logo-l0 { transform: translateY(3px); }
+  .brand:hover .logo-l2, .brand:hover .logo-g { transform: translateY(-3px); }
+}
+.logo-intro .logo-l0 { animation: lay0 .9s var(--ease-out) .1s both; }
+.logo-intro .logo-l1 { animation: lay1 .9s var(--ease-out) .22s both; }
+.logo-intro .logo-l2 { animation: lay2 .9s var(--ease-out) .34s both; }
+.logo-intro .logo-g { animation: lay2 .9s var(--ease-out) .34s both, glyph .5s var(--ease-out) .95s both; }
+@keyframes lay0 { from { opacity: 0; transform: translateY(16px); } }
+@keyframes lay1 { from { opacity: 0; transform: translate(-14px, 4px); } }
+@keyframes lay2 { from { opacity: 0; transform: translateY(-18px); } }
+@keyframes glyph { from { opacity: 0; } }
+.curtain .logo { margin-block-end: 4px; }
+
+/* First paint: the mark assembles, then the page takes over. */
+.splash { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 6px; color: #fff; pointer-events: none; background: radial-gradient(900px 600px at 50% 40%, #12308f, #000c2e 62%, #00071d); animation: splashout .55s var(--ease-in-out) 1.35s both; }
+.splash b { margin-block-start: 18px; font-size: clamp(34px, 5vw, 56px); font-weight: 800; letter-spacing: -.03em; animation: word .6s var(--ease-out) .7s both; }
+.splash span { font-size: clamp(14px, 1.6vw, 19px); font-weight: 600; color: #8fd9ff; animation: word .6s var(--ease-out) .9s both; }
+@keyframes splashout { to { opacity: 0; transform: scale(1.04); visibility: hidden; } }
+
+/* ---------- Stage rail ---------- */
+.stepper { position: sticky; }
+.step-rail { position: absolute; inset-inline: 0; inset-block-end: -1px; block-size: 2px; pointer-events: none; background: linear-gradient(90deg, var(--pacific), var(--cobalt), var(--purple)); transform-origin: inline-start; transform: scaleX(var(--p, 0)); transition: transform .8s var(--ease-out); opacity: .9; box-shadow: 0 0 12px rgba(30, 73, 226, .7); }
+[dir='rtl'] .step-rail { transform-origin: right; background: linear-gradient(270deg, var(--pacific), var(--cobalt), var(--purple)); }
+.step.done:not(.on) .step-n { color: #fff; background: linear-gradient(140deg, #17b877, #0b7a4b); }
+.step.done .step-n svg { animation: pop .35s var(--ease-out) both; }
+
+/* ---------- Pointer light on cards ---------- */
+@media (hover: hover) and (pointer: fine) {
+  :is(.ov-step, .tile, .forum-card, .signoff, .struct-card, .project, .panel, .lane, .deck) { background-image: radial-gradient(340px circle at var(--mx, -400px) var(--my, -400px), color-mix(in srgb, var(--cobalt) 9%, transparent), transparent 65%); background-repeat: no-repeat; }
+  [data-theme='dark'] :is(.ov-step, .tile, .forum-card, .signoff, .struct-card, .project, .panel, .lane, .deck) { background-image: radial-gradient(380px circle at var(--mx, -400px) var(--my, -400px), rgba(120, 150, 255, .13), transparent 65%); }
+  :is(.out-card, .how-card) { background-image: radial-gradient(360px circle at var(--mx, -400px) var(--my, -400px), rgba(140, 170, 255, .16), transparent 65%); background-repeat: no-repeat; }
+}
+
+/* ---------- A card landing in a lane ---------- */
+.lane { position: relative; }
+.lane-pulse { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 2px var(--cobalt), 0 0 0 0 rgba(30, 73, 226, .45); animation: landed .6s var(--ease-out) forwards; }
+@keyframes landed { to { box-shadow: inset 0 0 0 2px transparent, 0 0 0 14px rgba(30, 73, 226, 0); } }
+
+/* ---------- Slow light behind the dark workspace ---------- */
+[data-theme='dark'] body::before { content: ''; position: fixed; inset: -20%; z-index: -1; pointer-events: none; background: radial-gradient(38% 34% at 22% 28%, rgba(30, 73, 226, .22), transparent 70%), radial-gradient(34% 30% at 78% 70%, rgba(114, 19, 234, .18), transparent 70%), radial-gradient(28% 26% at 60% 18%, rgba(0, 184, 245, .12), transparent 70%); animation: aurora 26s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .splash { display: none; } [data-theme='dark'] body::before, .logo-intro * { animation: none; } }
+.float-card { color: #0b1b3f; }
+.float-card small { color: #51607f; }
+.flow li:not(:last-child)::after { inline-size: 12px; margin-inline: 2px; }
+.hero h1 { font-size: clamp(36px, 4.6vw, 62px); }
+.flow { flex-wrap: nowrap; gap: 4px; }
+.flow li { white-space: nowrap; font-size: 12.5px; gap: 6px; }
+@media (max-width: 760px) { .flow { flex-wrap: wrap; } }

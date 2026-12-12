@@ -2,15 +2,16 @@ import type { Lang } from './types'
 import { omAr, omEn } from './i18n.om'
 import { landAr, landEn } from './i18n.landing'
 import { shareAr, shareEn } from './i18n.share'
+import { posAr, posEn } from './i18n.position'
 
-const en = {
-  appName: 'Madar',
+const enBase = {
+  appName: 'Nasaq',
   sample: 'Sample data',
   home: 'Projects',
   heroTitle: 'Every role in its orbit',
-  heroBody: 'Madar turns alignment meetings into an agreed RACI and operating model. Each entity states what it owns, privately. The room then sees where roles collide and where nobody stepped forward, and settles only those points.',
+  heroBody: 'Nasaq turns alignment meetings into an agreed RACI and operating model. Each entity states what it owns, privately. The room then sees where roles collide and where nobody stepped forward, and settles only those points.',
   newProject: 'Start a new project',
-  openFile: 'Open a project or RACI file',
+  openFile: 'Open a file',
   trySample: 'Try the sample project',
   yourProjects: 'Your projects',
   noProjects: 'No projects yet. Start a new one, open a project file, or try the sample.',
@@ -23,7 +24,7 @@ const en = {
   open: 'Open',
   delete: 'Delete',
   confirmDelete: 'Delete this project from this device? This cannot be undone.',
-  badFile: 'This file is not a Madar project file.',
+  badFile: 'This file is not a Nasaq project file.',
   untitled: 'Untitled project',
   saved: 'Saved on this device',
   saving: 'Saving',
@@ -234,14 +235,16 @@ const en = {
   ...shareEn,
 }
 
-const ar: typeof en = {
-  appName: 'مدار',
+const en = { ...enBase, ...posEn }
+
+const arBase: typeof enBase = {
+  appName: 'نسق',
   sample: 'بيانات تجريبية',
   home: 'المشاريع',
-  heroTitle: 'لكلِّ دورٍ مدارُه',
-  heroBody: 'يحوّل «مدار» اجتماعات المواءمة إلى مصفوفة أدوار ونموذج تشغيلي متفق عليهما. تحدد كل جهة ما تملكه بشكل خاص، ثم يرى الحضور مواضع تداخل الأدوار والأنشطة التي لم تتبنَّها أي جهة، ويحسمون تلك النقاط فقط.',
+  heroTitle: 'لكلِّ دورٍ نسقُه',
+  heroBody: 'يحوّل «نسق» اجتماعات المواءمة إلى مصفوفة أدوار ونموذج تشغيلي متفق عليهما. تحدد كل جهة ما تملكه بشكل خاص، ثم يرى الحضور مواضع تداخل الأدوار والأنشطة التي لم تتبنَّها أي جهة، ويحسمون تلك النقاط فقط.',
   newProject: 'ابدأ مشروعاً جديداً',
-  openFile: 'افتح ملف مشروع أو مصفوفة أدوار',
+  openFile: 'افتح ملفاً',
   trySample: 'جرّب المشروع التجريبي',
   yourProjects: 'مشاريعك',
   noProjects: 'لا توجد مشاريع بعد. ابدأ مشروعاً جديداً أو افتح ملف مشروع أو جرّب المشروع التجريبي.',
@@ -254,7 +257,7 @@ const ar: typeof en = {
   open: 'فتح',
   delete: 'حذف',
   confirmDelete: 'هل تريد حذف هذا المشروع من هذا الجهاز؟ لا يمكن التراجع عن ذلك.',
-  badFile: 'هذا الملف ليس ملف مشروع من «مدار».',
+  badFile: 'هذا الملف ليس ملف مشروع من «نسق».',
   untitled: 'مشروع بلا عنوان',
   saved: 'محفوظ على هذا الجهاز',
   saving: 'جارٍ الحفظ',
@@ -458,4 +461,6 @@ const ar: typeof en = {
 }
 
 export type Key = keyof typeof en
+const ar: typeof en = { ...arBase, ...posAr }
+
 export const dict: Record<Lang, typeof en> = { en, ar }

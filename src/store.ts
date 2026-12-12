@@ -66,7 +66,7 @@ export function downloadProject(p: Project) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   const name = (p.name.en || p.name.ar || 'project').replace(/[\\/:*?"<>|]+/g, ' ').trim()
-  a.download = `${name}.madar.json`
+  a.download = `${name}.nasaq.json`
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
@@ -76,7 +76,7 @@ export function parseProjectFile(text: string): Project {
   const data = JSON.parse(text)
   const p = data?.project
   if (data?.format !== FORMAT || !p || !Array.isArray(p.entities) || !Array.isArray(p.activities) || !Array.isArray(p.phases)) {
-    throw new Error('not a Madar project file')
+    throw new Error('not a Nasaq project file')
   }
   return prune({
     ...p,

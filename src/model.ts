@@ -88,6 +88,20 @@ export function interactions(p: Project): Pair[] {
   return [...map.values()].sort((x, y) => y.n - x.n)
 }
 
+export type Collab = Pair & { joint: number; delivers: number; advises: number; informed: number; forums: string[] }
+
+/** The collaboration model: for each pair of entities, how they work together and where they meet. */
+export function collaboration(p: Project): Collab[] {
+  return interactions(p).map((x) => ({
+    ...x,
+    joint: x.acts.filter((a) => a.role === 'A').length,
+    delivers: x.acts.filter((a) => a.role === 'R').length,
+    advises: x.acts.filter((a) => a.role === 'C').length,
+    informed: x.acts.filter((a) => a.role === 'I').length,
+    forums: p.forums.filter((f) => f.members.includes(x.a) && f.members.includes(x.b)).map((f) => f.id),
+  }))
+}
+
 /**
  * Where a decision goes when it cannot be settled: the forum's parent forum, otherwise the step after
  * the forum on the general path, otherwise the first step. 'final' means nothing sits above it.

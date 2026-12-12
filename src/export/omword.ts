@@ -116,8 +116,8 @@ export async function exportModelWord(p: Project, lang: Lang) {
   if (!r.pairs.length) children.push(para(t('m_noInteractions'), { color: colors.muted }))
   else {
     children.push(table([
-      headRow([t('x_entity'), t('x_entity'), '#', t('x_activities')], [18, 18, 6, 58]),
-      ...r.pairs.map((x) => row([cell(x.a, { bold: true }), cell(x.b, { bold: true }), cell(String(x.n), { bold: true, center: true }), cell(x.acts, { size: 9 })])),
+      headRow([t('x_entity'), t('x_entity'), '#', t('x_activities'), t('co_how'), t('co_meet')], [13, 13, 5, 33, 18, 18]),
+      ...r.pairs.map((x) => row([cell(x.a, { bold: true }), cell(x.b, { bold: true }), cell(String(x.n), { bold: true, center: true }), cell(x.acts, { size: 9 }), cell(x.how, { size: 9 }), cell(x.meet, { size: 9 })])),
     ]))
   }
 
@@ -132,7 +132,7 @@ export async function exportModelWord(p: Project, lang: Lang) {
   }
 
   const doc = new D.Document({
-    creator: 'Madar',
+    creator: 'Nasaq',
     title: `${r.title} - ${t('m_title')}`,
     styles: { default: { document: { run: { font, size: 20 } } } },
     sections: [{

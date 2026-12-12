@@ -1,7 +1,7 @@
 // A language-specific view of the operating model, shared by the PowerPoint and Word exports.
 import type { Key } from '../i18n'
 import { finalRoles, type Bi, type Lang, type Project } from '../types'
-import { OWN, accountableOf, accountablesOf, holderOf, decisionsOf, findingText, interactions, modelFindings, nameOf, nextStep, nodesOf, withRole } from '../model'
+import { OWN, accountableOf, accountablesOf, collaboration, holderOf, decisionsOf, findingText, modelFindings, nameOf, nextStep, nodesOf, withRole } from '../model'
 import { buildReport } from './report'
 
 export type ModelReport = ReturnType<typeof buildModel>
@@ -80,8 +80,11 @@ export function buildModel(p: Project, lang: Lang) {
   }))
   const routes = p.forums.filter((f) => f.escalatesTo).map((f) => ({ from: L(f.name), to: n(f.escalatesTo) }))
 
-  const raw = interactions(p)
-  const pairs = raw.map((x) => ({ a: short(x.a), b: short(x.b), n: x.n, acts: x.acts.map((y) => L(p.activities.find((a) => a.id === y.id)!.title)).join(sep) }))
+  const raw = collaboration(p)
+  const pairs = raw.map((x) => ({
+    how: (['joint', 'delivers', 'advises', 'informed'] as const).filter((k) => x[k] > 0).map((k) => `${t(`co_${k}` as Key)} ${x[k]}`).join(sep),
+    meet: x.forums.map((f) => n(f) || t('m_newForum')).join(sep) || t('co_noForum'),
+    a: short(x.a), b: short(x.b), n: x.n, acts: x.acts.map((y) => L(p.activities.find((a) => a.id === y.id)!.title)).join(sep) }))
   const grid = p.entities.map((r) => p.entities.map((c) => (r.id === c.id ? -1 : raw.find((x) => (x.a === r.id && x.b === c.id) || (x.a === c.id && x.b === r.id))?.n ?? 0)))
   const maxPair = Math.max(1, ...raw.map((x) => x.n))
 

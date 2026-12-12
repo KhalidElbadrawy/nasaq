@@ -40,11 +40,12 @@ function DragCard({ a, onQuick }: { a: Activity; onQuick?: (l: ClaimT) => void }
   )
 }
 
-function Lane({ id, items }: { id: ClaimT; items: Activity[] }) {
+function Lane({ id, items, landed }: { id: ClaimT; items: Activity[]; landed?: string }) {
   const { t } = useI18n()
   const { setNodeRef, isOver } = useDroppable({ id })
   return (
     <section ref={setNodeRef} className={`lane lane-${id} ${isOver ? 'over' : ''}`}>
+      {landed && <i key={landed} className="lane-pulse" aria-hidden="true" />}
       <header>
         <h3>{t(`lane_${id}` as Key)} <span className="count">{items.length}</span></h3>
         <p>{t(`lane_${id}_hint` as Key)}</p>
@@ -82,6 +83,7 @@ export default function Claim({ next, toSetup }: { next: () => void; toSetup: ()
   const [entityId, setEntityId] = useState(firstOpen?.id ?? '')
   const [phase, setPhase] = useState('all')
   const [dragId, setDragId] = useState<string | null>(null)
+  const [landed, setLanded] = useState('')
   const [collect, setCollect] = useState(false)
   const [msgs, setMsgs] = useState<{ ok: boolean; text: string }[]>([])
   const [savedFile, setSavedFile] = useState('')
@@ -215,7 +217,10 @@ export default function Claim({ next, toSetup }: { next: () => void; toSetup: ()
         onDragCancel={() => setDragId(null)}
         onDragEnd={(e) => {
           setDragId(null)
-          if (e.over) place(String(e.active.id), e.over.id as ClaimT | 'deck')
+          if (e.over) {
+            place(String(e.active.id), e.over.id as ClaimT | 'deck')
+            setLanded(`${e.over.id}:${Date.now()}`)
+          }
         }}
       >
         <div className="board" style={{ ['--c' as string]: entity.color }}>
@@ -235,7 +240,7 @@ export default function Claim({ next, toSetup }: { next: () => void; toSetup: ()
             )}
           />
           <div className="lanes">
-            {lanes.map((l) => <Lane key={l} id={l} items={p.activities.filter((a) => mine[a.id] === l)} />)}
+            {lanes.map((l) => <Lane key={l} id={l} landed={landed.startsWith(`${l}:`) ? landed : ''} items={p.activities.filter((a) => mine[a.id] === l)} />)}
           </div>
         </div>
         <DragOverlay dropAnimation={{ duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' }}>

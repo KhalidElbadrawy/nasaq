@@ -10,7 +10,9 @@ import Resolve from './screens/Resolve'
 import Raci from './screens/Raci'
 import Model from './screens/Model'
 import Overview from './screens/Overview'
-import { Ink } from './ui'
+import { Ink, Logo } from './ui'
+import { modelFindings } from './model'
+import { isResolved, issues, progressOf, signoffState } from './types'
 
 export type Screen = 'landing' | 'overview' | 'setup' | 'claim' | 'reveal' | 'resolve' | 'raci' | 'model'
 
@@ -62,6 +64,20 @@ export default function App() {
     if (document.fullscreenElement) document.exitFullscreen?.()
     else document.documentElement.requestFullscreen?.().catch(() => {})
   }
+  const [splash, setSplash] = useState(() => typeof matchMedia === 'undefined' || !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    const h = setTimeout(() => setSplash(false), 1900)
+    // A soft light follows the pointer across cards.
+    const move = (e: PointerEvent) => {
+      const el = (e.target as Element | null)?.closest?.('.ov-step, .tile, .forum-card, .signoff, .struct-card, .project, .out-card, .how-card, .panel, .lane, .deck') as HTMLElement | null
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`)
+      el.style.setProperty('--my', `${e.clientY - r.top}px`)
+    }
+    document.addEventListener('pointermove', move, { passive: true })
+    return () => { clearTimeout(h); document.removeEventListener('pointermove', move) }
+  }, [])
   const latest = useRef<Project | null>(null)
   latest.current = project
 
@@ -99,12 +115,28 @@ export default function App() {
   }
   const update = (fn: (p: Project) => Project) => setProject((p) => (p ? prune({ ...fn(p), updatedAt: Date.now() }) : p))
 
+  const stepDone = (() => {
+    const p = project
+    if (!p) return steps.map(() => false)
+    const ready = p.entities.length > 0 && p.activities.length > 0
+    const captured = ready && progressOf(p) === 100
+    const settled = captured && issues(p).every((a) => isResolved(p, a.id))
+    return [ready, captured, ready && !!p.revealedAt, settled, settled && p.entities.every((e) => signoffState(p, e.id) === 'confirmed'), p.forums.length > 0 && modelFindings(p).length === 0]
+  })()
+
   return (
     <I18n.Provider value={ctx}>
+      {splash && (
+        <div className="splash" aria-hidden="true">
+          <Logo size={132} intro />
+          <b>{lang === 'ar' ? 'نسق' : <>nasaq<i>.</i></>}</b>
+          <span>{ctx.t('heroTag')}</span>
+        </div>
+      )}
       <header className={`topbar ${project ? '' : 'on-dark'}`}>
         <button className="brand" onClick={goHome}>
-          <span className="brand-mark" aria-hidden="true"><i /></span>
-          {ctx.t('appName')}
+          <Logo size={30} />
+          <span className="wordmark">{lang === 'ar' ? 'نسق' : <>nasaq<i>.</i></>}</span>
         </button>
         {project && (
           <div className="crumb">
@@ -135,18 +167,19 @@ export default function App() {
       </header>
 
       {project && !project.guest && (
-        <nav className="stepper" aria-label="Session stages">
+        <nav className="stepper" aria-label={ctx.t('stagesLabel')}>
           <button className={`step-home ${screen === 'overview' ? 'on' : ''}`} onClick={() => setScreen('overview')} aria-label={ctx.t('step_overview')} title={ctx.t('step_overview')} aria-current={screen === 'overview' ? 'step' : undefined}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" /><circle cx="18.6" cy="6.6" r="1.6" fill="currentColor" stroke="none" /></svg>
             {screen === 'overview' && <Ink id="step-ink" />}
           </button>
           {steps.map((s, i) => (
-            <button key={s} className={`step ${screen === s ? 'on' : ''}`} onClick={() => setScreen(s)} aria-current={screen === s ? 'step' : undefined}>
-              <span className="step-n">{i + 1}</span>
+            <button key={s} className={`step ${screen === s ? 'on' : ''} ${stepDone[i] ? 'done' : ''}`} onClick={() => setScreen(s)} aria-current={screen === s ? 'step' : undefined}>
+              <span className="step-n">{stepDone[i] ? <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg> : i + 1}</span>
               {ctx.t(`step_${s}` as Key)}
               {screen === s && <Ink id="step-ink" />}
             </button>
           ))}
+          <i className="step-rail" aria-hidden="true" style={{ ['--p' as string]: stepDone.filter(Boolean).length / steps.length }} />
           <div className="spacer" />
           <span className={`save-state ${saved ? 'ok' : ''}`} role="status">{ctx.t(saved ? 'saved' : 'saving')}</span>
           <button className="btn btn-quiet" onClick={() => downloadProject(project)}>{ctx.t('saveFile')}</button>

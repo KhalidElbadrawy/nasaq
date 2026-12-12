@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
-import { CountUp } from '../ui'
+import { CountUp, Logo } from '../ui'
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { issues, statusOf, type Activity, type Status } from '../types'
 import type { Key } from '../i18n'
@@ -33,7 +33,7 @@ export default function Reveal({ next, toSetup }: { next: () => void; toSetup: (
     return (
       <div className="page">
         <div className="curtain">
-          <span className="brand-mark big" aria-hidden="true"><i /></span>
+          <Logo size={72} intro />
           <h1>{t('curtainTitle')}</h1>
           <p className="muted">{t('curtainBody')}</p>
           <p className="submitted"><b>{done}/{p.entities.length}</b> {t('submitted')}</p>

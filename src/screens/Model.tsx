@@ -4,7 +4,7 @@ import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, use
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { BiInput } from './Setup'
 import { bi, finalRoles, uid, type Activity, type Cadence, type Entity, type Forum } from '../types'
-import { OWN, accountableOf, accountablesOf, decisionsOf, holderOf, withHolder, findingText, interactions, modelFindings, nameOf, nextStep, nodesOf, withRole, type ModelFinding } from '../model'
+import { OWN, accountableOf, accountablesOf, collaboration, decisionsOf, holderOf, withHolder, findingText, interactions, modelFindings, nameOf, nextStep, nodesOf, withRole, type ModelFinding } from '../model'
 import type { Key } from '../i18n'
 
 type Tab = 'forums' | 'decisions' | 'escalation' | 'rights' | 'interactions' | 'structure' | 'checks' | 'canvas'
@@ -471,6 +471,33 @@ function InteractionsTab() {
             {sel && <button className="btn btn-quiet" onClick={() => setSel('')}>{t('showAll')}</button>}
           </aside>
         </div>
+      )}
+      {pairs.length > 0 && (
+        <section className="panel collab">
+          <h2>{t('co_title')}</h2>
+          <p className="muted">{t('co_help')}</p>
+          <div className="table-wrap">
+            <table className="raci rights">
+              <thead>
+                <tr><th>{t('co_parties')}</th><th>{t('co_on')}</th><th>{t('co_how')}</th><th>{t('co_meet')}</th></tr>
+              </thead>
+              <tbody>
+                {collaboration(p).filter((x) => !sel || x.a === sel || x.b === sel).map((x) => (
+                  <tr key={`${x.a}|${x.b}`}>
+                    <td><div className="row"><EntityChip e={ent(x.a)} /><EntityChip e={ent(x.b)} /></div></td>
+                    <td><b>{x.n}</b> <small className="muted">{x.acts.map((a) => L(p.activities.find((y) => y.id === a.id)!.title)).join(' · ')}</small></td>
+                    <td>
+                      <div className="co-modes">
+                        {(['joint', 'delivers', 'advises', 'informed'] as const).filter((k) => x[k] > 0).map((k) => <span key={k} className={`co-mode co-${k}`}>{t(`co_${k}` as Key)} <b>{x[k]}</b></span>)}
+                      </div>
+                    </td>
+                    <td>{x.forums.length ? x.forums.map((f) => L(p.forums.find((y) => y.id === f)!.name) || t('m_newForum')).join(' · ') : <span className="status status-noA">{t('co_noForum')}</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
     </>
   )

@@ -19,7 +19,7 @@ const label = (b: { en: string; ar: string }, fallback: string) => b.en || b.ar 
 export function downloadInvite(p: Project, entityId: string) {
   const e = p.entities.find((x) => x.id === entityId)
   if (!e) return
-  save(`${label(p.name, 'project')} - ${label(e.short.en || e.short.ar ? e.short : e.name, 'entity')}.invite.madar.json`, {
+  save(`${label(p.name, 'project')} - ${label(e.short.en || e.short.ar ? e.short : e.name, 'entity')}.invite.nasaq.json`, {
     format: INVITE,
     version: 1,
     projectId: p.id,
@@ -35,7 +35,7 @@ export function downloadInvite(p: Project, entityId: string) {
 export function downloadAnswers(p: Project) {
   const e = p.entities[0]
   if (!p.guest || !e) return
-  save(`${label(p.name, 'project')} - ${label(e.short.en || e.short.ar ? e.short : e.name, 'entity')}.answers.madar.json`, {
+  save(`${label(p.name, 'project')} - ${label(e.short.en || e.short.ar ? e.short : e.name, 'entity')}.answers.nasaq.json`, {
     format: CLAIMS,
     version: 1,
     projectId: p.guest.projectId,

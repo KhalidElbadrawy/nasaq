@@ -7,6 +7,7 @@ import { makeSample } from '../sample'
 import { deleteProject, isPersistent, listProjects, parseProjectFile, saveProject } from '../store'
 import { bi, blankProject, progressOf, stageOf, type Project } from '../types'
 import type { Key } from '../i18n'
+import { Logo } from '../ui'
 import { fileKind, parseInvite } from '../share'
 import { importRaci, sheetRows } from '../importRaci'
 
@@ -62,6 +63,15 @@ const icons = [
   ico('M5 4h10l4 4v12H5zM14 4v5h5M8 13h8M8 17h5'),
   ico('M12 3v4M12 17v4M5 12H3M21 12h-2M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM6 6l1.5 1.5M18 6l-1.5 1.5'),
   ico('M12 3v12M7 10l5 5 5-5M4 20h16'),
+]
+
+const pic = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
+const pillarIcons = [
+  <svg {...pic}><circle cx="12" cy="5" r="2.2" /><circle cx="5.5" cy="18" r="2.2" /><circle cx="18.5" cy="18" r="2.2" /><path d="M12 7.2V12M12 12l-5.2 4M12 12l5.2 4" /></svg>,
+  <svg {...pic}><path d="M12 2.8 4.5 5.6v5.6c0 4.6 3.1 8.1 7.5 9.9 4.4-1.800 7.5-5.300 7.5-9.900V5.600L12 2.800Z" /><path d="m8.800 12 2.300 2.300 4.200-4.600" /></svg>,
+  <svg {...pic}><circle cx="8" cy="8" r="3" /><circle cx="16.500" cy="9.500" r="2.500" /><path d="M2.500 19c.400-3.200 2.600-5 5.500-5s5.100 1.800 5.500 5M14.500 14.300c.600-.200 1.300-.300 2-.300 2.500 0 4.400 1.500 4.900 4.200" /></svg>,
+  <svg {...pic}><rect x="3" y="3.500" width="7" height="6" rx="1.500" /><rect x="14" y="14.500" width="7" height="6" rx="1.500" /><path d="M6.500 9.500V14a3.500 3.500 0 0 0 3.500 3.500h4" /></svg>,
+  <svg {...pic}><circle cx="12" cy="12" r="3" /><path d="M4 8.500V6a2 2 0 0 1 2-2h2.500M15.500 4H18a2 2 0 0 1 2 2v2.500M20 15.500V18a2 2 0 0 1-2 2h-2.500M8.500 20H6a2 2 0 0 1-2-2v-2.500" /></svg>,
 ]
 
 export default function Landing({ open }: { open: (p: Project) => void }) {
@@ -121,12 +131,13 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
       <section className="hero">
         <img className="hero-bg" src={heroImg} alt="" aria-hidden="true" />
         <div className="hero-text">
-          <span className="eyebrow"><i />Madar · مدار</span>
+          <span className="eyebrow"><i />{t('eyebrow')}</span>
           <h1>
             {words.map((w, i) => (
               <span key={i} className={`w ${i === words.length - 1 ? 'hl' : ''}`} style={{ ['--i' as string]: i }}>{w}{i < words.length - 1 ? '\u00A0' : ''}</span>
             ))}
           </h1>
+          <p className="hero-tag">{t('heroTag')}</p>
           <p>{t('heroBody')}</p>
           <div className="hero-actions">
             <button className="btn btn-white" onClick={() => create(blankProject())}>{t('newProject')}</button>
@@ -175,6 +186,21 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
           {t('privacy')}
         </p>
         {!persistent && <p className="warn">{t('notPersistent')}</p>}
+      </section>
+
+      <section className="land-sec">
+        <Rise><header className="sec-head"><h2>{t('pil_title')}</h2><p>{t('pil_sub')}</p></header></Rise>
+        <div className="pil-grid">
+          {[1, 2, 3, 4, 5].map((n, i) => (
+            <Rise key={n} delay={i * 0.07}>
+              <article className="out-card pil-card">
+                <span className="pil-ic">{pillarIcons[i]}</span>
+                <h3>{t(`pil${n}_t` as Key)}</h3>
+                <p>{t(`pil${n}_b` as Key)}</p>
+              </article>
+            </Rise>
+          ))}
+        </div>
       </section>
 
       <section className="land-sec">
@@ -233,7 +259,7 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
           </div>
         </Rise>
       </section>
-      <footer className="land-foot"><span className="brand-mark" aria-hidden="true"><i /></span>{t('footer')}</footer>
+      <footer className="land-foot"><Logo size={22} />{t('footer')}</footer>
     </div>
 
   )

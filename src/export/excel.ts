@@ -114,6 +114,11 @@ export async function exportExcel(p: Project, lang: Lang) {
     const es = sheet(r.t('mt_escalation'), [8, 34, 36, 26])
     header(es, ['#', r.t('m_levelName'), r.t('m_owner'), r.t('m_days')])
     m.escalation.forEach((x, i) => body(es, [x.n, x.name, dash(x.owner), p.escalation[i].days]))
+    if (m.pairs.length) {
+      const co = sheet(r.t('co_title'), [24, 24, 8, 60, 34, 34])
+      header(co, [r.t('x_entity'), r.t('x_entity'), '#', r.t('x_activities'), r.t('co_how'), r.t('co_meet')])
+      for (const x of m.pairs) body(co, [x.a, x.b, x.n, x.acts, x.how, x.meet])
+    }
     if (m.checks.length) {
       const mc = sheet(`${r.t('step_model')} - ${r.t('mt_checks')}`, [44, 80])
       header(mc, [r.t('activity') + ' / ' + r.t('x_entity'), r.t('check')])

@@ -138,7 +138,7 @@ export async function exportWord(p: Project, lang: Lang) {
   ]))
 
   const doc = new D.Document({
-    creator: 'Madar',
+    creator: 'Nasaq',
     title: r.title,
     styles: { default: { document: { run: { font, size: 20 } } } },
     sections: [{
