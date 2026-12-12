@@ -50,7 +50,7 @@ export type Project = {
   /** placement[activityId]: the forum that takes the decision, or 'own' when the Accountable entity decides alone. */
   placement: Record<string, string>
   escalation: EscLevel[]
-  /** holders[activityId]: the unit or role inside the Accountable entity that holds the decision. */
+  /** holders['activityId|entityId']: the unit or role inside that Accountable entity that holds the decision. Older files use the activity id alone. */
   holders: Record<string, string>
   /** joint[activityId]: the room decided on purpose that more than one entity is Accountable. */
   joint: Record<string, true>
@@ -213,7 +213,7 @@ export function prune(p: Project): Project {
     placement: Object.fromEntries(Object.entries(p.placement ?? {}).filter(([k, v]) => actIds.has(k) && (v === 'own' || forumIds.has(v)))),
     escalation: (p.escalation ?? []).map((l) => ({ ...l, owner: entIds.has(l.owner) || forumIds.has(l.owner) ? l.owner : '' })),
     joint: Object.fromEntries(Object.entries(p.joint ?? {}).filter(([k]) => actIds.has(k))),
-    holders: Object.fromEntries(Object.entries(p.holders ?? {}).filter(([k, v]) => actIds.has(k) && nodes.has(v))),
+    holders: Object.fromEntries(Object.entries(p.holders ?? {}).filter(([k, v]) => actIds.has(k.split('|')[0]) && nodes.has(v))),
     lines: p.lines.filter((l) => nodes.has(l.from) && nodes.has(l.to)),
     claims: filterMap(p.claims, entIds, actIds),
     claimMeta: filterMap(p.claimMeta, entIds, actIds),

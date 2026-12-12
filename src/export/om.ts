@@ -1,7 +1,7 @@
 // A language-specific view of the operating model, shared by the PowerPoint and Word exports.
 import type { Key } from '../i18n'
 import { finalRoles, type Bi, type Lang, type Project } from '../types'
-import { OWN, accountableOf, accountablesOf, decisionsOf, findingText, interactions, modelFindings, nameOf, nextStep, nodesOf, withRole } from '../model'
+import { OWN, accountableOf, accountablesOf, holderOf, decisionsOf, findingText, interactions, modelFindings, nameOf, nextStep, nodesOf, withRole } from '../model'
 import { buildReport } from './report'
 
 export type ModelReport = ReturnType<typeof buildModel>
@@ -38,9 +38,9 @@ export function buildModel(p: Project, lang: Lang) {
   const decisions = decisionsOf(p).map((a) => {
     const acc = accountableOf(p, a.id)
     const place = p.placement[a.id]
-    const holder = p.holders[a.id]
-    const accEntity = p.entities.find((e) => e.id === acc)
-    const held = accEntity && holder && nodesOf(accEntity).some((x) => x.id === holder) ? n(holder) : ''
+    const accs = accountablesOf(p, a.id)
+    // With joint accountability each holder is listed under its entity.
+    const held = accs.map((e) => [e, holderOf(p, a.id, e)] as const).filter(([, h]) => h).map(([e, h]) => (accs.length > 1 ? `${short(e)}: ${n(h)}` : n(h))).join(sep)
     const step = nextStep(p, a.id)
     let stuck = ''
     if (step?.kind === 'final') stuck = t('m_final')

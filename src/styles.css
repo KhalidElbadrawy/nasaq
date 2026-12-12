@@ -1000,3 +1000,5 @@ html.present .stepper .btn-quiet, html.present .save-state, html.present .pill-l
 .joint-opt small { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
 .decision.joint-tag { color: var(--cobalt); border-color: var(--cobalt); }
 [data-theme='dark'] .decision.joint-tag { color: #a9c1ff; border-color: #6c8bff; }
+
+.decider + .decider { margin-block-start: 8px; padding-block-start: 8px; border-block-start: 1px dashed var(--line); }

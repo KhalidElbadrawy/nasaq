@@ -28,6 +28,27 @@ export function nodesOf(e: Entity): { id: string; name: Bi; role: boolean }[] {
   return e.units.flatMap((u) => [{ id: u.id, name: u.name, role: false }, ...u.roles.map((r) => ({ id: r.id, name: r.name, role: true }))])
 }
 
+/** The unit or role inside one Accountable entity that holds a decision, or '' for the whole entity. */
+export function holderOf(p: Project, activityId: string, entityId: string): string {
+  const e = p.entities.find((x) => x.id === entityId)
+  const v = p.holders[`${activityId}|${entityId}`] ?? p.holders[activityId]
+  return e && v && nodesOf(e).some((n) => n.id === v) ? v : ''
+}
+
+/** Sets or clears the holder for one Accountable entity. An older single-entity entry is moved to the new key. */
+export function withHolder(p: Project, activityId: string, entityId: string, nodeId: string): Project {
+  const holders = { ...p.holders }
+  const old = holders[activityId]
+  if (old) {
+    delete holders[activityId]
+    const owner = entityOfNode(p, old)
+    if (owner && owner !== entityId) holders[`${activityId}|${owner}`] = old
+  }
+  if (nodeId) holders[`${activityId}|${entityId}`] = nodeId
+  else delete holders[`${activityId}|${entityId}`]
+  return { ...p, holders }
+}
+
 /** The name of any node: entity, unit, role or forum. */
 export function nameOf(p: Project, id: string): Bi | null {
   for (const e of p.entities) {

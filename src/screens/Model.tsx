@@ -4,7 +4,7 @@ import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, use
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { BiInput } from './Setup'
 import { bi, finalRoles, uid, type Activity, type Cadence, type Entity, type Forum } from '../types'
-import { OWN, accountableOf, accountablesOf, decisionsOf, findingText, interactions, modelFindings, nameOf, nextStep, nodesOf, withRole, type ModelFinding } from '../model'
+import { OWN, accountableOf, accountablesOf, decisionsOf, holderOf, withHolder, findingText, interactions, modelFindings, nameOf, nextStep, nodesOf, withRole, type ModelFinding } from '../model'
 import type { Key } from '../i18n'
 
 type Tab = 'forums' | 'decisions' | 'escalation' | 'rights' | 'interactions' | 'structure' | 'checks' | 'canvas'
@@ -373,24 +373,27 @@ function RightsTab() {
           <tbody>
             {decisionsOf(p).map((a) => {
               const acc = ent(accountableOf(p, a.id))
-              const nodes = acc ? nodesOf(acc) : []
               const w = where(a.id)
               return (
                 <tr key={a.id} className={!acc || !w ? 'flag' : ''}>
                   <th className="col-act" scope="row"><b>{L(a.title)}</b>{other(a.title) && <small>{other(a.title)}</small>}</th>
                   <td>
-                    {acc ? accountablesOf(p, a.id).map((id) => <EntityChip key={id} e={ent(id)!} />) : <span className="status status-noA">{t('m_noAccountable')}</span>}
-                    {acc && nodes.length > 0 && (
-                      <select className="holder" aria-label={`${t('m_heldBy')}: ${L(a.title)}`} value={nodes.some((n) => n.id === p.holders[a.id]) ? p.holders[a.id] : ''} onChange={(e) => update((x) => {
-                        const holders = { ...x.holders }
-                        if (e.target.value) holders[a.id] = e.target.value
-                        else delete holders[a.id]
-                        return { ...x, holders }
-                      })}>
-                        <option value="">{t('m_heldBy')}: {t('m_wholeEntity')}</option>
-                        {nodes.map((n) => <option key={n.id} value={n.id}>{n.role ? '— ' : ''}{L(n.name)}</option>)}
-                      </select>
-                    )}
+                    {!acc && <span className="status status-noA">{t('m_noAccountable')}</span>}
+                    {accountablesOf(p, a.id).map((id) => {
+                      const e = ent(id)!
+                      const nodes = nodesOf(e)
+                      return (
+                        <div key={id} className="decider">
+                          <EntityChip e={e} />
+                          {nodes.length > 0 && (
+                            <select className="holder" aria-label={`${t('m_heldBy')}: ${L(a.title)}, ${L(e.name)}`} value={holderOf(p, a.id, id)} onChange={(ev) => update((x) => withHolder(x, a.id, id, ev.target.value))}>
+                              <option value="">{t('m_heldBy')}: {t('m_wholeEntity')}</option>
+                              {nodes.map((n) => <option key={n.id} value={n.id}>{n.role ? '— ' : ''}{L(n.name)}</option>)}
+                            </select>
+                          )}
+                        </div>
+                      )
+                    })}
                   </td>
                   <td>{w || <span className="status status-contested">{t('m_notPlaced')}</span>}</td>
                   <td>{list(withRole(p, a.id, 'R'))}</td>
