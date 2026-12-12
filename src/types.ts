@@ -52,6 +52,8 @@ export type Project = {
   escalation: EscLevel[]
   /** holders[activityId]: the unit or role inside the Accountable entity that holds the decision. */
   holders: Record<string, string>
+  /** joint[activityId]: the room decided on purpose that more than one entity is Accountable. */
+  joint: Record<string, true>
 }
 
 export type Signoff = {
@@ -97,7 +99,7 @@ export function finalRoles(p: Project, activityId: string): Record<string, Role>
 export function finalStatus(p: Project, activityId: string): Status {
   const rs = Object.values(finalRoles(p, activityId))
   const a = rs.filter((r) => r === 'A').length
-  if (a > 1) return 'contested'
+  if (a > 1) return p.joint?.[activityId] ? 'agreed' : 'contested'
   if (a === 1) return 'agreed'
   return rs.length ? 'noA' : 'unclaimed'
 }
@@ -145,8 +147,11 @@ export function signoffState(p: Project, entityId: string): SignoffState {
 }
 
 export type Finding =
-  | { kind: 'contested' | 'noA' | 'unclaimed' | 'noR' | 'manyC'; activityId: string; n: number }
+  | { kind: 'contested' | 'noA' | 'unclaimed' | 'noR' | 'manyC' | 'joint'; activityId: string; n: number }
   | { kind: 'overloaded'; entityId: string; n: number }
+
+/** True when the activity has more than one Accountable entity and the room recorded that as deliberate. */
+export const isJoint = (p: Project, activityId: string) => !!p.joint?.[activityId] && Object.values(finalRoles(p, activityId)).filter((r) => r === 'A').length > 1
 
 /** Quality checks on the RACI as it stands. */
 export function findings(p: Project): Finding[] {
@@ -159,6 +164,7 @@ export function findings(p: Project): Finding[] {
     const s = finalStatus(p, a.id)
     if (s !== 'agreed') out.push({ kind: s, activityId: a.id, n: vals.filter((r) => r === 'A').length })
     else if (!vals.includes('R')) out.push({ kind: 'noR', activityId: a.id, n: 0 })
+    if (isJoint(p, a.id)) out.push({ kind: 'joint', activityId: a.id, n: vals.filter((r) => r === 'A').length })
     const c = vals.filter((r) => r === 'C').length
     if (c > limitC) out.push({ kind: 'manyC', activityId: a.id, n: c })
     for (const [e, r] of Object.entries(rs)) if (r === 'A') aCount[e] = (aCount[e] ?? 0) + 1
@@ -206,6 +212,7 @@ export function prune(p: Project): Project {
     })),
     placement: Object.fromEntries(Object.entries(p.placement ?? {}).filter(([k, v]) => actIds.has(k) && (v === 'own' || forumIds.has(v)))),
     escalation: (p.escalation ?? []).map((l) => ({ ...l, owner: entIds.has(l.owner) || forumIds.has(l.owner) ? l.owner : '' })),
+    joint: Object.fromEntries(Object.entries(p.joint ?? {}).filter(([k]) => actIds.has(k))),
     holders: Object.fromEntries(Object.entries(p.holders ?? {}).filter(([k, v]) => actIds.has(k) && nodes.has(v))),
     lines: p.lines.filter((l) => nodes.has(l.from) && nodes.has(l.to)),
     claims: filterMap(p.claims, entIds, actIds),
@@ -245,5 +252,6 @@ export function blankProject(): Project {
     placement: {},
     escalation: [],
     holders: {},
+    joint: {},
   }
 }

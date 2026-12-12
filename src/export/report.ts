@@ -1,6 +1,6 @@
 // A language-specific, presentation-ready view of the project, shared by the Excel, Word and PowerPoint exports.
 import { dict, type Key } from '../i18n'
-import { finalRoles, finalStatus, findings, isResolved, issues, signoffState, statusOf, type Lang, type Project, type Role, type Status } from '../types'
+import { finalRoles, finalStatus, findings, isJoint, isResolved, issues, signoffState, statusOf, type Lang, type Project, type Role, type Status } from '../types'
 
 export type ReportRow = {
   id: string
@@ -46,7 +46,7 @@ export function buildReport(p: Project, lang: Lang) {
     return {
       id: a.id, title: L(a.title), alt: alt(a.title), decision: a.decision, roles,
       status: noR ? 'noR' : fs,
-      statusLabel: fs === 'agreed' ? (noR ? t('st_noR') : t('ok')) : t(`st_${fs}` as Key),
+      statusLabel: fs === 'agreed' ? (noR ? t('st_noR') : isJoint(p, a.id) ? t('st_joint') : t('ok')) : t(`st_${fs}` as Key),
       ok: fs === 'agreed',
     }
   }

@@ -1,3 +1,4 @@
+import { importRaci, sheetRows } from '../importRaci'
 import { useMemo, useState } from 'react'
 import { Ink } from '../ui'
 import { useI18n, useProject } from '../App'
@@ -75,6 +76,7 @@ export default function Setup({ next }: { next: () => void }) {
   const { project: p, update } = useProject()
   const [tab, setTab] = useState<Tab>('details')
   const [paste, setPaste] = useState('')
+  const [raciMsg, setRaciMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const parsed = useMemo(() => parseActivities(paste, p), [paste, p])
   const ready = p.entities.length > 0 && p.activities.length > 0
 
@@ -218,6 +220,29 @@ export default function Setup({ next }: { next: () => void }) {
               </div>
             ))}
             <button className="btn btn-primary" disabled={!p.phases.length} onClick={() => update((x) => ({ ...x, activities: [...x.activities, { id: uid(), phase: x.phases[0].id, title: bi(), decision: false }] }))}>+ {t('addActivity')}</button>
+          </section>
+
+          <section className="panel">
+            <h2>{t('raciImport')}</h2>
+            <p className="muted">{t('raciImportHelp')}</p>
+            <div className="row">
+              <label className="btn btn-primary file-btn">
+                {t('raciChoose')}
+                <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={async (e) => {
+                  const f = e.target.files?.[0]
+                  e.target.value = ''
+                  if (!f) return
+                  try {
+                    const r = importRaci(await sheetRows(f), p)
+                    update(() => r.project)
+                    setRaciMsg({ ok: true, text: t('raciDone').replace('{e}', String(r.entities)).replace('{a}', String(r.activities)).replace('{r}', String(r.roles)) })
+                  } catch {
+                    setRaciMsg({ ok: false, text: t('raciBad') })
+                  }
+                }} />
+              </label>
+            </div>
+            {raciMsg && <ul className="merge-msgs" role="status"><li className={raciMsg.ok ? 'ok' : 'bad'}>{raciMsg.text}</li></ul>}
           </section>
 
           <section className="panel">

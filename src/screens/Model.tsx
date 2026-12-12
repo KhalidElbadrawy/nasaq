@@ -4,7 +4,7 @@ import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, use
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { BiInput } from './Setup'
 import { bi, finalRoles, uid, type Activity, type Cadence, type Entity, type Forum } from '../types'
-import { OWN, accountableOf, decisionsOf, findingText, interactions, modelFindings, nameOf, nextStep, nodesOf, withRole, type ModelFinding } from '../model'
+import { OWN, accountableOf, accountablesOf, decisionsOf, findingText, interactions, modelFindings, nameOf, nextStep, nodesOf, withRole, type ModelFinding } from '../model'
 import type { Key } from '../i18n'
 
 type Tab = 'forums' | 'decisions' | 'escalation' | 'rights' | 'interactions' | 'structure' | 'checks' | 'canvas'
@@ -379,7 +379,7 @@ function RightsTab() {
                 <tr key={a.id} className={!acc || !w ? 'flag' : ''}>
                   <th className="col-act" scope="row"><b>{L(a.title)}</b>{other(a.title) && <small>{other(a.title)}</small>}</th>
                   <td>
-                    {acc ? <EntityChip e={acc} /> : <span className="status status-noA">{t('m_noAccountable')}</span>}
+                    {acc ? accountablesOf(p, a.id).map((id) => <EntityChip key={id} e={ent(id)!} />) : <span className="status status-noA">{t('m_noAccountable')}</span>}
                     {acc && nodes.length > 0 && (
                       <select className="holder" aria-label={`${t('m_heldBy')}: ${L(a.title)}`} value={nodes.some((n) => n.id === p.holders[a.id]) ? p.holders[a.id] : ''} onChange={(e) => update((x) => {
                         const holders = { ...x.holders }
@@ -554,7 +554,7 @@ function CanvasTab({ found }: { found: ModelFinding[] }) {
   const text = useFindingText()
   const decisions = decisionsOf(p)
   const pairs = interactions(p).slice(0, 5)
-  const accFor = (e: string) => p.activities.filter((a) => accountableOf(p, a.id) === e)
+  const accFor = (e: string) => p.activities.filter((a) => accountablesOf(p, a.id).includes(e))
   const more = (n: number) => (n > 0 ? <li className="muted">{t('mc_more').replace('{n}', String(n))}</li> : null)
   return (
     <>
@@ -597,7 +597,7 @@ function CanvasTab({ found }: { found: ModelFinding[] }) {
           <ul className="cv-list">
             {decisions.slice(0, 7).map((a) => {
               const acc = ent(accountableOf(p, a.id))
-              return <li key={a.id}><b>{L(a.title)}</b><span>{acc ? L(acc.short) || L(acc.name) : t('m_noAccountable')}{where(a.id) ? ` · ${where(a.id)}` : ''}</span></li>
+              return <li key={a.id}><b>{L(a.title)}</b><span>{acc ? accountablesOf(p, a.id).map((id) => { const x = ent(id)!; return L(x.short) || L(x.name) }).join(' + ') : t('m_noAccountable')}{where(a.id) ? ` · ${where(a.id)}` : ''}</span></li>
             })}
             {more(decisions.length - 7)}
           </ul>

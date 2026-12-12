@@ -13,6 +13,8 @@ Also included:
 - Full-screen presentation mode for a room screen.
 - Answers from other devices without a server. The facilitator saves an invitation file per entity, the participant opens it in Madar, places the cards and saves an answers file, and the facilitator imports it on the Private claim screen under "Other devices". An invitation never contains another entity's answers.
 - Activity lists can be pasted from Excel or loaded from an .xlsx or CSV file.
+- An existing RACI matrix in Excel can be opened from the landing page as a new project, or merged into a project from Setup.
+- Joint accountability: when two or more entities are Accountable on purpose, the room records it in Resolve and the row counts as agreed.
 
 Not built: live multi-device sessions over a network (Phase 5). That needs a hosting and data residency decision first.
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NeedsSetup, useI18n, useProject } from '../App'
-import { finalRoles, finalStatus, isResolved, issues, statusOf, type Mark } from '../types'
+import { finalRoles, finalStatus, isJoint, isResolved, issues, statusOf, type Mark } from '../types'
 import type { Key } from '../i18n'
 
 const marks: Mark[] = ['R', 'A', 'C', 'I', '-']
@@ -22,6 +22,14 @@ export default function Resolve({ next, toSetup }: { next: () => void; toSetup: 
   const status = finalStatus(p, a.id)
   const nA = Object.values(roles).filter((r) => r === 'A').length
   const noR = !Object.values(roles).includes('R')
+  const joint = isJoint(p, a.id)
+  const setJoint = (on: boolean) =>
+    update((x) => {
+      const j = { ...(x.joint ?? {}) }
+      if (on) j[a.id] = true
+      else delete j[a.id]
+      return { ...x, joint: j }
+    })
   const resolved = isResolved(p, a.id)
   const nResolved = open.filter((x) => isResolved(p, x.id)).length
   const phase = p.phases.find((x) => x.id === a.phase)
@@ -129,10 +137,16 @@ export default function Resolve({ next, toSetup }: { next: () => void; toSetup: 
           </div>
 
           <div className="checks" aria-live="polite">
-            <p className={nA === 1 ? 'check-ok' : 'check-bad'}>
-              {nA === 1 ? t('checkOk') : nA === 0 ? t('checkNoA') : t('checkManyA').replace('{n}', String(nA))}
+            <p className={nA === 1 || joint ? 'check-ok' : 'check-bad'}>
+              {nA === 1 ? t('checkOk') : nA === 0 ? t('checkNoA') : joint ? t('checkJoint').replace('{n}', String(nA)) : t('checkManyA').replace('{n}', String(nA))}
             </p>
-            {nA === 1 && noR && <p className="check-warn">{t('checkNoR')}</p>}
+            {nA > 1 && (
+              <label className="joint-opt">
+                <input type="checkbox" checked={joint} onChange={(e) => setJoint(e.target.checked)} />
+                <span><b>{t('jointOpt')}</b><small>{t('jointHelp')}</small></span>
+              </label>
+            )}
+            {(nA === 1 || joint) && noR && <p className="check-warn">{t('checkNoR')}</p>}
           </div>
 
           <label className="note">
@@ -147,7 +161,7 @@ export default function Resolve({ next, toSetup }: { next: () => void; toSetup: 
             {isIssue && resolved && <span className="muted small">{t('resolvedOn')}: {date(p.done[a.id], true)}</span>}
             {isIssue && (resolved
               ? <button className="btn btn-quiet" onClick={() => setDone(false)}>{t('reopen')}</button>
-              : <button className="btn btn-primary" disabled={nA !== 1} onClick={markResolved}>{t('markResolved')}</button>)}
+              : <button className="btn btn-primary" disabled={nA !== 1 && !joint} onClick={markResolved}>{t('markResolved')}</button>)}
           </footer>
         </section>
       </div>

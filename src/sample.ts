@@ -109,6 +109,7 @@ export function makeSample(): Project {
       { id: 'e3', name: bi('Executive level', 'المستوى التنفيذي'), owner: 'sc', days: 20 },
     ],
     holders: { a1: 'mda-r1' },
+    joint: {},
   }
   // Four entities have finished. Shared Services still has its cards to place.
   for (const e of p.entities) {

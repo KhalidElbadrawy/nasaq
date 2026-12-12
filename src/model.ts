@@ -1,5 +1,5 @@
 // The operating model, derived from the agreed RACI plus the forums and escalation rounds.
-import { finalRoles, type Activity, type Bi, type Entity, type Project, type Role } from './types'
+import { finalRoles, isJoint, type Activity, type Bi, type Entity, type Project, type Role } from './types'
 import type { Key } from './i18n'
 
 export const OWN = 'own'
@@ -10,11 +10,15 @@ export function decisionsOf(p: Project): Activity[] {
   return d.length ? d : p.activities
 }
 
-/** The single Accountable entity for an activity, or '' if there is none or more than one. */
-export function accountableOf(p: Project, activityId: string): string {
-  const a = Object.entries(finalRoles(p, activityId)).filter(([, r]) => r === 'A')
-  return a.length === 1 ? a[0][0] : ''
+/** The Accountable entities for an activity: one, or several when the room recorded joint accountability. Empty while it is unsettled. */
+export function accountablesOf(p: Project, activityId: string): string[] {
+  const roles = finalRoles(p, activityId)
+  const a = p.entities.filter((e) => roles[e.id] === 'A').map((e) => e.id)
+  return a.length === 1 || (a.length > 1 && isJoint(p, activityId)) ? a : []
 }
+
+/** The Accountable entity for an activity (the first one when accountability is joint), or '' while it is unsettled. */
+export const accountableOf = (p: Project, activityId: string): string => accountablesOf(p, activityId)[0] ?? ''
 
 export const withRole = (p: Project, activityId: string, role: Role) =>
   p.entities.filter((e) => finalRoles(p, activityId)[e.id] === role).map((e) => e.id)
@@ -45,12 +49,15 @@ export function interactions(p: Project): Pair[] {
   const idx = new Map(p.entities.map((e, i) => [e.id, i]))
   const map = new Map<string, Pair>()
   for (const act of p.activities) {
-    const acc = accountableOf(p, act.id)
-    if (!acc) continue
-    for (const [e, role] of Object.entries(finalRoles(p, act.id))) {
+    const accs = accountablesOf(p, act.id)
+    const seen = new Set<string>()
+    for (const acc of accs) for (const [e, role] of Object.entries(finalRoles(p, act.id))) {
       if (e === acc) continue
       const [a, b] = idx.get(acc)! < idx.get(e)! ? [acc, e] : [e, acc]
       const k = `${a}|${b}`
+      // Two joint Accountable entities meet once per activity, not twice.
+      if (seen.has(k)) continue
+      seen.add(k)
       const pair = map.get(k) ?? { a, b, n: 0, acts: [] }
       pair.n++
       pair.acts.push({ id: act.id, role })
@@ -106,7 +113,7 @@ export function modelFindings(p: Project): ModelFinding[] {
     if (!acc) out.push({ kind: 'd_noA', activityId: a.id })
     if (!place) out.push({ kind: 'd_noForum', activityId: a.id })
     const f = p.forums.find((x) => x.id === place)
-    if (f && acc && !f.members.includes(acc)) out.push({ kind: 'd_aNotMember', activityId: a.id, forumId: f.id, entityId: acc })
+    if (f) for (const x of accountablesOf(p, a.id)) if (!f.members.includes(x)) out.push({ kind: 'd_aNotMember', activityId: a.id, forumId: f.id, entityId: x })
   }
   for (const f of p.forums) {
     if (loops(p, f.id)) out.push({ kind: 'f_loop', forumId: f.id })

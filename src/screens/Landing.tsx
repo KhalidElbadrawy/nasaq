@@ -8,6 +8,7 @@ import { deleteProject, isPersistent, listProjects, parseProjectFile, saveProjec
 import { bi, blankProject, progressOf, stageOf, type Project } from '../types'
 import type { Key } from '../i18n'
 import { fileKind, parseInvite } from '../share'
+import { importRaci, sheetRows } from '../importRaci'
 
 const floaters = [
   { role: 'A', title: bi('Approve programme charter', 'اعتماد ميثاق البرنامج'), who: bi('Ministry', 'الوزارة') },
@@ -89,6 +90,17 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
     if (!f) return
     setError('')
     try {
+      if (/\.xlsx$/i.test(f.name)) {
+        const base = blankProject()
+        const name = f.name.replace(/\.xlsx$/i, '').replace(/\s*-\s*RACI$/i, '')
+        try {
+          await create({ ...importRaci(await sheetRows(f), { ...base, phases: [] }).project, name: /[\u0600-\u06FF]/.test(name) ? bi('', name) : bi(name, '') })
+        } catch {
+          setError(t('raciBad'))
+        }
+        if (fileRef.current) fileRef.current.value = ''
+        return
+      }
       const text = await f.text()
       const kind = fileKind(text)
       if (kind === 'claims') setError(t('claimsOnLanding'))
@@ -120,7 +132,7 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
             <button className="btn btn-white" onClick={() => create(blankProject())}>{t('newProject')}</button>
             <button className="btn btn-ghost" onClick={() => fileRef.current?.click()}>{t('openFile')}</button>
             <button className="btn btn-ghost" onClick={openSample}>{t('trySample')}</button>
-            <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+            <input ref={fileRef} type="file" accept=".json,.xlsx,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={(e) => onFile(e.target.files?.[0])} />
           </div>
           {error && <p className="hero-error" role="alert">{error}</p>}
           <ol className="flow" aria-hidden="true">

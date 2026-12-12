@@ -1,7 +1,7 @@
 // A language-specific view of the operating model, shared by the PowerPoint and Word exports.
 import type { Key } from '../i18n'
 import { finalRoles, type Bi, type Lang, type Project } from '../types'
-import { OWN, accountableOf, decisionsOf, findingText, interactions, modelFindings, nameOf, nextStep, nodesOf, withRole } from '../model'
+import { OWN, accountableOf, accountablesOf, decisionsOf, findingText, interactions, modelFindings, nameOf, nextStep, nodesOf, withRole } from '../model'
 import { buildReport } from './report'
 
 export type ModelReport = ReturnType<typeof buildModel>
@@ -26,7 +26,7 @@ export function buildModel(p: Project, lang: Lang) {
       name: L(e.name),
       short: short(e.id),
       color: e.color.replace('#', ''),
-      accountable: p.activities.filter((a) => accountableOf(p, a.id) === e.id).map((a) => L(a.title)),
+      accountable: p.activities.filter((a) => accountablesOf(p, a.id).includes(e.id)).map((a) => L(a.title)),
       nA: p.activities.filter((a) => finalRoles(p, a.id)[e.id] === 'A').length,
       nR: p.activities.filter((a) => finalRoles(p, a.id)[e.id] === 'R').length,
       units: e.units.map((u) => ({ name: L(u.name), roles: u.roles.map((r) => L(r.name)) })),
@@ -51,7 +51,7 @@ export function buildModel(p: Project, lang: Lang) {
     }
     return {
       title: L(a.title),
-      decides: acc ? short(acc) : '',
+      decides: accountablesOf(p, a.id).map(short).join(' + '),
       heldBy: held,
       where: !place ? '' : place === OWN ? t('m_own') : n(place) || t('m_newForum'),
       performs: names(withRole(p, a.id, 'R')),

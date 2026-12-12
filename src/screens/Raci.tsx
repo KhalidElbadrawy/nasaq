@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import { Ink } from '../ui'
 import { NeedsSetup, useI18n, useProject } from '../App'
-import { finalRoles, finalStatus, findings, signoffState, sliceOf, type Entity, type Role } from '../types'
+import { finalRoles, finalStatus, findings, isJoint, signoffState, sliceOf, type Entity, type Role } from '../types'
 import type { Key } from '../i18n'
 
 const roles: Role[] = ['R', 'A', 'C', 'I']
@@ -127,7 +127,7 @@ export default function Raci({ toSetup }: { toSetup: () => void }) {
                           return (
                             <tr key={a.id} className={s !== 'agreed' ? 'flag' : ''}>
                               <th className="col-act" scope="row">
-                                <b>{L(a.title)}</b>{a.decision && <i className="decision">{t('decision')}</i>}
+                                <b>{L(a.title)}</b>{a.decision && <i className="decision">{t('decision')}</i>}{isJoint(p, a.id) && <i className="decision joint-tag">{t('jointTag')}</i>}
                                 {other(a.title) && <small>{other(a.title)}</small>}
                               </th>
                               {p.entities.map((e) => {
@@ -143,7 +143,7 @@ export default function Raci({ toSetup }: { toSetup: () => void }) {
                                   </td>
                                 )
                               })}
-                              <td><span className={`status status-${s === 'agreed' && noR(a.id) ? 'noA' : s}`}>{s === 'agreed' ? (noR(a.id) ? t('st_noR') : t('ok')) : t(`st_${s}` as Key)}</span></td>
+                              <td><span className={`status status-${s === 'agreed' && noR(a.id) ? 'noA' : s}`}>{s === 'agreed' ? (noR(a.id) ? t('st_noR') : isJoint(p, a.id) ? t('st_joint') : t('ok')) : t(`st_${s}` as Key)}</span></td>
                             </tr>
                           )
                         })}
@@ -184,7 +184,7 @@ export default function Raci({ toSetup }: { toSetup: () => void }) {
           <ul className="findings">
             {found.map((f, i) => {
               const subject = f.kind === 'overloaded' ? L(p.entities.find((e) => e.id === f.entityId)!.name) : L(p.activities.find((a) => a.id === f.activityId)!.title)
-              const soft = f.kind === 'noR' || f.kind === 'manyC' || f.kind === 'overloaded'
+              const soft = f.kind === 'joint' || f.kind === 'noR' || f.kind === 'manyC' || f.kind === 'overloaded'
               return (
                 <li key={i} className={soft ? 'soft' : 'hard'}>
                   <b>{subject}</b>

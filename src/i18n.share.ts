@@ -53,6 +53,19 @@ export const shareEn = {
   revealing: 'What the room said',
   resolvedTitle: 'Every open item is resolved',
   resolvedBody: 'The room agreed one Accountable entity for each activity. The RACI is ready for sign-off.',
+  // Joint accountability
+  jointOpt: 'Record as joint accountability',
+  jointHelp: 'Use this when the entities answer for the outcome together, as in a collaboration model. Note how they decide when they disagree.',
+  checkJoint: 'Joint accountability: {n} entities answer together',
+  jointTag: 'Joint',
+  st_joint: 'Joint accountability',
+  f_joint: 'Accountability is shared by {n} entities. Check that the note says how they decide when they disagree.',
+  // RACI import
+  raciImport: 'Import an existing RACI',
+  raciImportHelp: 'Load an Excel sheet with activities down the side, entities across the top and R, A, C or I in the cells. Missing entities and activities are added. Rows with more than one A show as contested in the reveal.',
+  raciChoose: 'Choose an Excel file',
+  raciDone: 'Imported {r} roles. Added {e} entities and {a} activities.',
+  raciBad: 'No RACI matrix found in this file. It needs entity names in the top row and R, A, C or I in the cells.',
 }
 
 export const shareAr: typeof shareEn = {
@@ -110,4 +123,17 @@ export const shareAr: typeof shareEn = {
   revealing: 'ما قاله الحضور',
   resolvedTitle: 'حُسمت جميع البنود المفتوحة',
   resolvedBody: 'اتفق الحضور على جهة مساءَلة واحدة لكل نشاط. المصفوفة جاهزة للاعتماد.',
+  // Joint accountability
+  jointOpt: 'تسجيلها كمساءلة مشتركة',
+  jointHelp: 'استخدم هذا الخيار عندما تُساءَل الجهات معاً عن النتيجة، كما في نماذج التعاون. دوّن كيف تحسم الجهات الأمر عند الاختلاف.',
+  checkJoint: 'مساءلة مشتركة: {n} جهات تُساءَل معاً',
+  jointTag: 'مشتركة',
+  st_joint: 'مساءلة مشتركة',
+  f_joint: 'المساءلة مشتركة بين {n} جهات. تأكد من أن الملاحظة توضح كيف يُحسم الأمر عند الاختلاف.',
+  // RACI import
+  raciImport: 'استيراد مصفوفة أدوار قائمة',
+  raciImportHelp: 'حمّل ورقة Excel فيها الأنشطة في الصفوف والجهات في الأعمدة والحروف R أو A أو C أو I في الخلايا. تُضاف الجهات والأنشطة غير الموجودة. الصفوف التي فيها أكثر من A تظهر كمتنازع عليها عند العرض.',
+  raciChoose: 'اختر ملف Excel',
+  raciDone: 'تم استيراد {r} دوراً. أُضيفت {e} جهات و{a} أنشطة.',
+  raciBad: 'لم يُعثر على مصفوفة أدوار في هذا الملف. يجب أن تكون أسماء الجهات في الصف الأول والحروف R أو A أو C أو I في الخلايا.',
 }
