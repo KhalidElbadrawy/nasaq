@@ -28,6 +28,7 @@ function Del({ onClick, label, disabled, title }: { onClick: () => void; label: 
 }
 
 const hasArabic = (s: string) => /[؀-ۿ]/.test(s)
+const yesNo = (s: string) => /^(y|yes|n|no|true|false|1|0|x|نعم|لا|قرار)$/i.test(s.trim())
 const truthy = (s: string) => /^(y|yes|true|1|x|نعم|قرار)$/i.test(s.trim())
 
 /** Reads an activity list from a text file or from the first sheet of an Excel workbook, as tab separated rows. */
@@ -46,13 +47,15 @@ async function readSheet(f: File): Promise<string> {
   return rows.join('\n')
 }
 
-/** Turns pasted Excel rows (tab separated) or CSV text into activities. New phase names create new phases. */
+/** Turns pasted Excel rows (tab separated) or CSV text into activities: title, phase, decision. New phase names create new phases. */
 function parseActivities(text: string, p: Project): { activities: Activity[]; phases: Phase[] } {
   const phases = [...p.phases]
   const out: Activity[] = []
   const rows = text.split(/\r?\n/).map((l) => l.split(l.includes('\t') ? '\t' : ',').map((c) => c.trim().replace(/^"|"$/g, '')))
   for (const [i, r] of rows.entries()) {
-    const [c1 = '', c2 = '', c3 = '', c4 = ''] = r
+    // Columns are title, phase, decision. An older sheet with the title in both languages, then phase and decision, still works.
+    const two = r.length >= 4 && (Boolean(r[3]) || (r[0] && r[1] ? hasArabic(r[0]) !== hasArabic(r[1]) : Boolean(r[2]) && !yesNo(r[2])))
+    const [c1 = '', c2 = '', c3 = '', c4 = ''] = two ? r : [r[0], '', r[1], r[2]]
     if (!c1 && !c2) continue
     if (i === 0 && /^(english|activity|title|العنوان|النشاط)/i.test(c1)) continue
     const title = bi()
