@@ -10,7 +10,9 @@ export type Unit = { id: string; name: Bi; roles: RoleDef[] }
 export type Entity = { id: string; name: Bi; short: Bi; color: string; units: Unit[] }
 export type Line = { id: string; from: string; to: string; type: 'reporting' | 'governance' }
 export type Phase = { id: string; name: Bi }
-export type Activity = { id: string; phase: string; title: Bi; decision: boolean }
+/** An optional group of activities inside one phase. */
+export type Process = { id: string; phase: string; name: Bi }
+export type Activity = { id: string; phase: string; process?: string; title: Bi; decision: boolean }
 export type Cadence = 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'adhoc'
 /** A governance forum: a committee, board or council where decisions are taken. */
 export type Forum = { id: string; name: Bi; purpose: Bi; cadence: Cadence; chair: string; members: string[]; escalatesTo: string }
@@ -39,6 +41,8 @@ export type Project = {
   entities: Entity[]
   lines: Line[]
   phases: Phase[]
+  /** Optional level between phase and activity. Older files have none. */
+  processes?: Process[]
   activities: Activity[]
   /** claims[entityId][activityId]: what the entity said in the private round. */
   claims: Record<string, Record<string, Claim>>
@@ -84,6 +88,9 @@ export const palette = ['#00338D', '#1E49E2', '#7213EA', '#0A7CB5', '#C4157A', '
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
 export const bi = (en = '', ar = ''): Bi => ({ en, ar })
+
+/** The process an activity belongs to, if any. */
+export const procOf = (p: Project, a: Activity): Process | undefined => (a.process ? p.processes?.find((x) => x.id === a.process) : undefined)
 
 export function statusOf(p: Project, activityId: string): Status {
   let a = 0
@@ -202,7 +209,17 @@ export function prune(p: Project): Project {
   }
   const phaseIds = new Set(p.phases.map((x) => x.id))
   const fallback = p.phases[0]?.id ?? ''
-  const activities = p.activities.map((a) => (phaseIds.has(a.phase) ? a : { ...a, phase: fallback }))
+  const processes = (p.processes ?? []).filter((x) => phaseIds.has(x.phase))
+  const procPhase = new Map(processes.map((x) => [x.id, x.phase]))
+  const phaseAt = new Map(p.phases.map((x, i) => [x.id, i]))
+  const procAt = new Map(processes.map((x, i) => [x.id, i]))
+  // Activities stay in reading order: by phase, then by process (those without one first), then as entered.
+  const activities = p.activities
+    .map((a) => (phaseIds.has(a.phase) ? a : { ...a, phase: fallback }))
+    .map((a) => (a.process && procPhase.get(a.process) !== a.phase ? { ...a, process: undefined } : a))
+    .map((a, i) => ({ a, i }))
+    .sort((x, y) => (phaseAt.get(x.a.phase) ?? 0) - (phaseAt.get(y.a.phase) ?? 0) || (x.a.process ? procAt.get(x.a.process)! : -1) - (y.a.process ? procAt.get(y.a.process)! : -1) || x.i - y.i)
+    .map((x) => x.a)
   const actIds = new Set(activities.map((a) => a.id))
   const entIds = new Set(p.entities.map((e) => e.id))
   const filterMap = <T,>(m: Record<string, Record<string, T>>, outer: Set<string>, inner: Set<string>) => {
@@ -218,6 +235,7 @@ export function prune(p: Project): Project {
   return {
     ...p,
     activities,
+    processes,
     forums: (p.forums ?? []).map((f) => ({
       ...f,
       chair: entIds.has(f.chair) ? f.chair : '',

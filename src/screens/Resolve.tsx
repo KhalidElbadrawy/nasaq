@@ -1,7 +1,8 @@
 import { useShared } from '../room'
 import { Comments } from './Collect'
 import { NeedsSetup, useI18n, useProject } from '../App'
-import { finalRoles, finalStatus, isJoint, isResolved, issues, statusOf, type Mark } from '../types'
+import { AddActivity } from './AddActivity'
+import { finalRoles, finalStatus, isJoint, isResolved, issues, procOf, statusOf, type Mark } from '../types'
 import type { Key } from '../i18n'
 
 const marks: Mark[] = ['R', 'A', 'C', 'I', '-']
@@ -106,11 +107,12 @@ export default function Resolve({ next, toSetup }: { next: () => void; toSetup: 
               <ul>{agreed.map(queueItem)}</ul>
             </>
           )}
+          <AddActivity after={a} onAdded={setSelId} className="btn btn-quiet live-add" />
         </nav>
 
         <section className={`focus focus-${resolved ? 'agreed' : status}`}>
           <header>
-            <span className="tag">{phase ? L(phase.name) : ''}{a.decision && <i className="decision">{t('decision')}</i>}</span>
+            <span className="tag">{phase ? L(phase.name) : ''}{procOf(p, a) ? ` › ${L(procOf(p, a)!.name)}` : ''}{a.decision && <i className="decision">{t('decision')}</i>}</span>
             <h2>{L(a.title)}</h2>
             {other(a.title) && <p className="muted">{other(a.title)}</p>}
           </header>

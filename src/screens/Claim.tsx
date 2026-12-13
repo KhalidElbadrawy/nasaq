@@ -3,6 +3,7 @@ import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, use
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { sampleAnswers } from '../sample'
 import type { Activity, Claim as ClaimT } from '../types'
+import { procOf } from '../types'
 import type { Key } from '../i18n'
 import { downloadAnswers, downloadInvite, mergeAnswers } from '../share'
 import { answersCode, appBase, joinCodes } from '../codes'
@@ -18,7 +19,7 @@ function CardFace({ a, lifted }: { a: Activity; lifted?: boolean }) {
   const phase = project.phases.find((p) => p.id === a.phase)
   return (
     <div className={`card ${lifted ? 'lifted' : ''}`}>
-      <span className="tag">{phase ? L(phase.name) : ''}{a.decision && <i className="decision">{t('decision')}</i>}</span>
+      <span className="tag">{phase ? L(phase.name) : ''}{procOf(project, a) ? ` › ${L(procOf(project, a)!.name)}` : ''}{a.decision && <i className="decision">{t('decision')}</i>}</span>
       <b>{L(a.title) || ' '}</b>
       {other(a.title) && <small>{other(a.title)}</small>}
     </div>

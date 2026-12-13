@@ -47,7 +47,12 @@ export async function exportExcel(p: Project, lang: Lang) {
     raci.mergeCells(pr.number, 1, pr.number, nE + 3)
     pr.getCell(1).font = { ...font, bold: true, color: { argb: argb(colors.blue) } }
     pr.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(colors.phase) } }
-    for (const a of ph.rows) {
+    for (const [n, a] of ph.rows.entries()) {
+      if (a.process && a.process !== ph.rows[n - 1]?.process) {
+        const sr = raci.addRow([a.process])
+        raci.mergeCells(sr.number, 1, sr.number, nE + 3)
+        sr.getCell(1).font = { ...font, bold: true, italic: true, color: { argb: argb(colors.muted) } }
+      }
       const row = body(raci, [a.decision ? `${a.title} (${r.t('decision')})` : a.title, a.alt, ...r.entities.map((e) => a.roles[e.id] ?? ''), a.statusLabel])
       row.getCell(1).font = { ...font, bold: true }
       r.entities.forEach((e, i) => {

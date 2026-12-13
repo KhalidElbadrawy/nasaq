@@ -1286,3 +1286,17 @@ html[dir='rtl'] .hero-fx { scale: -1 1; }
 .land-cta::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, transparent 40%, rgba(160, 200, 255, .12) 50%, transparent 60%); background-size: 250% 100%; animation: cta-sheen 8s linear infinite; }
 @keyframes cta-sheen { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 @media (prefers-reduced-motion: reduce) { .hero-fx, .land-cta::before { display: none; } .flow li b, .eyebrow i, .hero h1 .hl, .pil-card svg, .land-cta img, .hero-bg { animation: none; } .hero-bg, .hero-art { translate: none; } }
+
+/* Processes: an optional level between phase and activity. */
+.phase-block { display: flex; flex-direction: column; gap: 8px; }
+.procs { margin-inline-start: 44px; padding-inline-start: 14px; border-inline-start: 2px solid var(--line); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.procs .row { inline-size: 100%; }
+.act-row select + select { inline-size: 150px; }
+.proc-row th { text-align: start; font-size: 12px; font-weight: 600; color: var(--muted); padding-block: 6px; padding-inline-start: 22px; background: transparent; }
+.live-strip h4 { margin: 8px 0 2px; padding-inline-start: 10px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.live-add { margin-block-start: 12px; align-self: flex-start; }
+.add-act { display: grid; gap: 14px; }
+.add-act label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.add-act label.check { display: flex; align-self: end; padding-block-end: 9px; }
+.add-act-row { display: flex; flex-wrap: wrap; gap: 14px; }
+.add-act-row label:not(.check) { flex: 1; min-inline-size: 160px; }

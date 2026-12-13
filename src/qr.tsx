@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 // QR codes on screen, and a camera scanner that reads them. Both work with no network.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import qrcode from 'qrcode-generator'
@@ -128,12 +129,14 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     document.addEventListener('keydown', k)
     return () => document.removeEventListener('keydown', k)
   }, [onClose])
-  return (
+  // Rendered on the body so a blurred or transformed ancestor cannot clip it.
+  return createPortal(
     <div className="sheet-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <section className="sheet" role="dialog" aria-modal="true" aria-label={title}>
         <header><h2>{title}</h2><button className="icon-btn" onClick={onClose} aria-label={t('close')}>×</button></header>
         {children}
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }

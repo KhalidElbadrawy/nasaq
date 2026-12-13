@@ -106,6 +106,14 @@ export const liveEn = {
   room_wait: 'Waiting for the project lead',
   room_waitHelp: 'Keep the lead’s window open. This screen follows it.',
 
+  process: 'Process',
+  processName: 'Process name',
+  noProcess: 'No process',
+  addProcess: 'Add process',
+  processesHelp: 'A phase can be split into processes. They are optional, and activities are grouped under them.',
+  processDelHint: 'Delete the process. Its activities stay in the phase.',
+  pasteHelp: 'Copy rows from Excel and paste them here. Columns: phase, process, activity, decision (yes or no). Process and decision can be left out. Decision marks an activity where something is approved or decided. An Excel or CSV file works too.',
+  pastePlaceholder: 'Plan\tGovernance set-up\tApprove programme charter\tyes',
 }
 
 export const liveAr: typeof liveEn = {
@@ -215,4 +223,12 @@ export const liveAr: typeof liveEn = {
   room_wait: 'في انتظار مسؤول المشروع',
   room_waitHelp: 'أبقِ نافذة مسؤول المشروع مفتوحة. هذه الشاشة تتبعها.',
 
+  process: 'العملية',
+  processName: 'اسم العملية',
+  noProcess: 'بلا عملية',
+  addProcess: 'إضافة عملية',
+  processesHelp: 'يمكن تقسيم المرحلة إلى عمليات. العمليات اختيارية، وتُجمَّع الأنشطة تحتها.',
+  processDelHint: 'حذف العملية. تبقى أنشطتها في المرحلة.',
+  pasteHelp: 'انسخ الصفوف من Excel والصقها هنا. الأعمدة: المرحلة، العملية، النشاط، قرار (نعم أو لا). يمكن ترك العملية والقرار. القرار يميّز النشاط الذي يُعتمد فيه شيء أو يُتخذ فيه قرار. يمكن أيضاً استخدام ملف Excel أو CSV.',
+  pastePlaceholder: 'التخطيط\tتأسيس الحوكمة\tاعتماد ميثاق البرنامج\tنعم',
 }

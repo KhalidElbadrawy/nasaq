@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { isRoom, useShared } from '../room'
-import { finalRoles, finalStatus, isJoint, isResolved, type Activity, type Entity, type Project, type Role } from '../types'
+import { AddActivity } from './AddActivity'
+import { finalRoles, finalStatus, isJoint, isResolved, procOf, type Activity, type Entity, type Project, type Role } from '../types'
 import type { Key } from '../i18n'
 
 const roles: Role[] = ['R', 'A', 'C', 'I']
@@ -165,10 +166,12 @@ export default function Live({ next, toSetup }: { next: () => void; toSetup: () 
               <div key={ph.id}>
                 <h3>{L(ph.name)}</h3>
                 <ul>
-                  {items.map((x) => {
+                  {items.map((x, n) => {
                     const s = stateOf(p, x.id)
+                    const pr = procOf(p, x)
                     return (
                       <li key={x.id}>
+                        {pr && pr.id !== items[n - 1]?.process && <h4>{L(pr.name)}</h4>}
                         <button className={`live-item li-${s} ${x.id === a.id ? 'on' : ''}`} onClick={() => setSelId(x.id)} aria-current={x.id === a.id}>
                           <i className="li-dot" aria-hidden="true">{s === 'done' ? '✓' : s === 'parked' ? '‖' : s === 'clash' ? '!' : ''}</i>
                           <span>{L(x.title)}</span>
@@ -180,6 +183,7 @@ export default function Live({ next, toSetup }: { next: () => void; toSetup: () 
               </div>
             )
           })}
+          <AddActivity after={a} onAdded={setSelId} className="btn btn-quiet live-add" />
         </nav>
 
         <DndContext
@@ -197,7 +201,7 @@ export default function Live({ next, toSetup }: { next: () => void; toSetup: () 
         >
           <section className={`live-stage ls-${st}`} key={a.id}>
             <header>
-              <span className="tag">{phase ? L(phase.name) : ''}{a.decision && <i className="decision">{t('decision')}</i>}</span>
+              <span className="tag">{phase ? L(phase.name) : ''}{procOf(p, a) ? ` › ${L(procOf(p, a)!.name)}` : ''}{a.decision && <i className="decision">{t('decision')}</i>}</span>
               <span className="live-pos">{idx + 1} / {p.activities.length}</span>
               <h2>{L(a.title)}</h2>
               {other(a.title) && <p className="muted">{other(a.title)}</p>}

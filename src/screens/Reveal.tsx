@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useShared } from '../room'
-import { commentsOf } from '../types'
+import { commentsOf, procOf } from '../types'
 import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
 import { CountUp, Logo } from '../ui'
@@ -63,7 +63,7 @@ export default function Reveal({ next, toSetup }: { next: () => void; toSetup: (
     return (
       <motion.li key={a.id} layout className={`reveal-row row-${s}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.04, 0.5), duration: 0.25 }}>
         <div className="reveal-title">
-          <span className="tag">{phase ? L(phase.name) : ''}{a.decision && <i className="decision">{t('decision')}</i>}</span>
+          <span className="tag">{phase ? L(phase.name) : ''}{procOf(p, a) ? ` › ${L(procOf(p, a)!.name)}` : ''}{a.decision && <i className="decision">{t('decision')}</i>}</span>
           <b>{L(a.title)}</b>
           {other(a.title) && <small>{other(a.title)}</small>}
         </div>

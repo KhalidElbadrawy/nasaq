@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { useShared } from '../room'
 import { Ink } from '../ui'
 import { useI18n, useProject } from '../App'
-import { bi, palette, uid, type Activity, type Bi, type Entity, type Line, type Phase, type Project, type Unit } from '../types'
+import { bi, palette, uid, type Activity, type Bi, type Entity, type Line, type Phase, type Process, type Project, type Unit } from '../types'
 import type { Key } from '../i18n'
 
 type Tab = 'details' | 'structure' | 'phases' | 'activities'
@@ -41,30 +41,56 @@ async function readSheet(f: File): Promise<string> {
   const rows: string[] = []
   ws?.eachRow((row) => {
     const cells: string[] = []
-    for (let i = 1; i <= 4; i++) cells.push(String(row.getCell(i).text ?? '').replace(/[\t\r\n]+/g, ' ').trim())
+    for (let i = 1; i <= Math.min(5, Math.max(1, ws.actualColumnCount)); i++) cells.push(String(row.getCell(i).text ?? '').replace(/[\t\r\n]+/g, ' ').trim())
     rows.push(cells.join('\t'))
   })
   return rows.join('\n')
 }
 
-/** Turns pasted Excel rows (tab separated) or CSV text into activities: phase, activity, decision. New phase names create new phases. */
-function parseActivities(text: string, p: Project): { activities: Activity[]; phases: Phase[] } {
+type Col = 'phase' | 'process' | 'title' | 'decision'
+const headers: [Col, RegExp][] = [
+  ['phase', /^(phase|المرحلة)/i],
+  ['process', /^(process|العملية|الإجراء)/i],
+  ['title', /^(activity|title|english|arabic|النشاط|العنوان)/i],
+  ['decision', /^(decision|قرار|القرار)/i],
+]
+
+/**
+ * Turns pasted Excel rows (tab separated) or CSV text into activities.
+ * Columns are phase, process, activity, decision. A header row, when there is one, decides the order instead.
+ * Without a header, fewer columns are read as phase, activity, decision, then phase, activity, then activity alone.
+ * New phase and process names create new phases and processes.
+ */
+function parseActivities(text: string, p: Project): { activities: Activity[]; phases: Phase[]; processes: Process[] } {
   const phases = [...p.phases]
+  const processes = [...(p.processes ?? [])]
   const out: Activity[] = []
-  const rows = text.split(/\r?\n/).map((l) => l.split(l.includes('\t') ? '\t' : ',').map((c) => c.trim().replace(/^"|"$/g, '')))
-  // Columns are phase, activity, decision. A header row that starts with the title, or a single column, is read as titles first.
-  let titleFirst = false
-  let both = false
-  for (const [i, r] of rows.entries()) {
-    if (i === 0 && /^(english|activity|title|العنوان|النشاط)/i.test(r[0] ?? '')) { titleFirst = true; both = r.filter(Boolean).length >= 4; continue }
-    if (i === 0 && /^(phase|المرحلة)/i.test(r[0] ?? '')) continue
-    // An older sheet with the title in both languages, then phase and decision, still works.
-    const two = both || r.length >= 4 && (Boolean(r[3]) || (r[0] && r[1] ? hasArabic(r[0]) !== hasArabic(r[1]) && !yesNo(r[2] ?? '') : false))
-    const [c1 = '', c2 = '', c3 = '', c4 = ''] = two ? r : titleFirst || r.length === 1 ? [r[0], '', r[1], r[2]] : [r[1], '', r[0], r[2]]
-    if (!c1 && !c2) continue
+  let rows = text.split(/\r?\n/).map((l) => l.split(l.includes('\t') ? '\t' : ',').map((c) => c.trim().replace(/^"|"$/g, ''))).filter((r) => r.some(Boolean))
+  if (!rows.length) return { activities: out, phases, processes }
+  let cols: Col[]
+  const named = rows[0].map((c) => headers.find(([, re]) => re.test(c))?.[0])
+  if (named[0]) {
+    cols = named.map((c) => c ?? 'decision')
+    rows = rows.slice(1)
+  } else {
+    const n = Math.max(...rows.map((r) => r.reduce((last, c, i) => (c ? i + 1 : last), 0)))
+    const third = rows.map((r) => r[2] ?? '').filter(Boolean)
+    // An older sheet: the title in both languages, then phase and decision.
+    const twoTitles = n >= 4 && rows.every((r) => !r[0] || !r[1] || hasArabic(r[0]) !== hasArabic(r[1])) && rows.some((r) => r[0] && r[1])
+    cols = twoTitles ? ['title', 'title', 'phase', 'decision']
+      : n >= 4 ? ['phase', 'process', 'title', 'decision']
+      : n === 3 ? (third.length && !third.some(yesNo) ? ['phase', 'process', 'title'] : ['phase', 'title', 'decision'])
+      : n === 2 ? ['phase', 'title'] : ['title']
+  }
+  const named2 = (list: { name: Bi }[], c: string) => list.find((x) => x.name.en.toLowerCase() === c.toLowerCase() || x.name.ar === c)
+  for (const r of rows) {
+    const get = (k: Col) => cols.map((c, i) => (c === k ? r[i] ?? '' : '')).filter(Boolean)
+    const titles = get('title')
+    if (!titles.length) continue
     const title = bi()
-    for (const c of [c1, c2]) if (c) title[hasArabic(c) ? 'ar' : 'en'] ||= c
-    let phase = phases.find((x) => c3 && (x.name.en.toLowerCase() === c3.toLowerCase() || x.name.ar === c3))
+    for (const c of titles) title[hasArabic(c) ? 'ar' : 'en'] ||= c
+    const c3 = get('phase')[0] ?? ''
+    let phase = c3 ? (named2(phases, c3) as Phase | undefined) : undefined
     if (!phase && c3) {
       phase = { id: uid(), name: hasArabic(c3) ? bi('', c3) : bi(c3, '') }
       phases.push(phase)
@@ -73,9 +99,15 @@ function parseActivities(text: string, p: Project): { activities: Activity[]; ph
       if (!phases.length) phases.push({ id: uid(), name: bi('Phase 1', 'المرحلة الأولى') })
       phase = phases[0]
     }
-    out.push({ id: uid(), phase: phase.id, title, decision: truthy(c4) })
+    const cp = get('process')[0] ?? ''
+    let proc = cp ? (named2(processes.filter((x) => x.phase === phase.id), cp) as Process | undefined) : undefined
+    if (!proc && cp) {
+      proc = { id: uid(), phase: phase.id, name: hasArabic(cp) ? bi('', cp) : bi(cp, '') }
+      processes.push(proc)
+    }
+    out.push({ id: uid(), phase: phase.id, process: proc?.id, title, decision: truthy(get('decision')[0] ?? '') })
   }
-  return { activities: out, phases }
+  return { activities: out, phases, processes }
 }
 
 export default function Setup({ next }: { next: () => void }) {
@@ -91,6 +123,8 @@ export default function Setup({ next }: { next: () => void }) {
   const setUnits = (id: string, fn: (u: Unit[]) => Unit[]) => update((x) => ({ ...x, entities: x.entities.map((e) => (e.id === id ? { ...e, units: fn(e.units) } : e)) }))
   const setLine = (id: string, patch: Partial<Line>) => update((x) => ({ ...x, lines: x.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) }))
   const setPhases = (fn: (ph: Phase[]) => Phase[]) => update((x) => ({ ...x, phases: fn(x.phases) }))
+  const setProcesses = (fn: (list: Process[]) => Process[]) => update((x) => ({ ...x, processes: fn(x.processes ?? []) }))
+  const procs = p.processes ?? []
   const setActivity = (id: string, patch: Partial<Activity>) => update((x) => ({ ...x, activities: x.activities.map((a) => (a.id === id ? { ...a, ...patch } : a)) }))
 
   // Every entity, unit and role, labelled with its path, for the line editor.
@@ -206,17 +240,28 @@ export default function Setup({ next }: { next: () => void }) {
 
       {tab === 'phases' && (
         <section className="panel">
-          <p className="muted">{t('phasesHelp')}</p>
+          <p className="muted">{t('phasesHelp')} {t('processesHelp')}</p>
           {p.phases.map((ph, i) => {
             const used = p.activities.some((a) => a.phase === ph.id)
             const move = (d: number) => setPhases((list) => { const c = [...list]; [c[i], c[i + d]] = [c[i + d], c[i]]; return c })
             return (
-              <div key={ph.id} className="row">
+              <div key={ph.id} className="phase-block">
+              <div className="row">
                 <span className="step-n">{i + 1}</span>
                 <div className="grow"><BiInput label={t('phaseName')} value={ph.name} onChange={(name) => setPhases((list) => list.map((y) => (y.id === ph.id ? { ...y, name } : y)))} /></div>
                 <button className="icon-btn" disabled={i === 0} onClick={() => move(-1)} aria-label={t('moveUp')} title={t('moveUp')}>↑</button>
                 <button className="icon-btn" disabled={i === p.phases.length - 1} onClick={() => move(1)} aria-label={t('moveDown')} title={t('moveDown')}>↓</button>
                 <Del label={`${t('delete')}: ${L(ph.name)}`} disabled={used} title={used ? t('phaseInUse') : undefined} onClick={() => setPhases((list) => list.filter((y) => y.id !== ph.id))} />
+              </div>
+              <div className="procs">
+                {procs.filter((x) => x.phase === ph.id).map((x) => (
+                  <div key={x.id} className="row">
+                    <div className="grow"><BiInput label={t('processName')} value={x.name} onChange={(name) => setProcesses((list) => list.map((y) => (y.id === x.id ? { ...y, name } : y)))} /></div>
+                    <Del label={`${t('delete')}: ${L(x.name)}`} title={t('processDelHint')} onClick={() => setProcesses((list) => list.filter((y) => y.id !== x.id))} />
+                  </div>
+                ))}
+                <button className="btn btn-quiet" onClick={() => setProcesses((list) => [...list, { id: uid(), phase: ph.id, name: bi() }])}>+ {t('addProcess')}</button>
+              </div>
               </div>
             )
           })}
@@ -234,6 +279,12 @@ export default function Setup({ next }: { next: () => void }) {
                 <select aria-label={t('phase')} value={a.phase} onChange={(e) => setActivity(a.id, { phase: e.target.value })}>
                   {p.phases.map((ph) => <option key={ph.id} value={ph.id}>{L(ph.name) || t('phaseName')}</option>)}
                 </select>
+                {procs.length > 0 && (
+                  <select aria-label={t('process')} value={a.process ?? ''} onChange={(e) => setActivity(a.id, { process: e.target.value || undefined })}>
+                    <option value="">{t('noProcess')}</option>
+                    {procs.filter((x) => x.phase === a.phase).map((x) => <option key={x.id} value={x.id}>{L(x.name) || t('processName')}</option>)}
+                  </select>
+                )}
                 <div className="grow"><BiInput label={t('activity')} value={a.title} onChange={(title) => setActivity(a.id, { title })} /></div>
                 <label className="check"><input type="checkbox" checked={a.decision} onChange={(e) => setActivity(a.id, { decision: e.target.checked })} />{t('decision')}</label>
                 <Del label={`${t('delete')}: ${L(a.title)}`} onClick={() => update((x) => ({ ...x, activities: x.activities.filter((y) => y.id !== a.id) }))} />
@@ -270,7 +321,7 @@ export default function Setup({ next }: { next: () => void }) {
             <p className="muted">{t('pasteHelp')}</p>
             <textarea rows={6} dir="auto" value={paste} placeholder={t('pastePlaceholder')} aria-label={t('paste')} onChange={(e) => setPaste(e.target.value)} />
             <div className="row">
-              <button className="btn btn-primary" disabled={!parsed.activities.length} onClick={() => { update((x) => ({ ...x, phases: parsed.phases, activities: [...x.activities, ...parsed.activities] })); setPaste('') }}>
+              <button className="btn btn-primary" disabled={!parsed.activities.length} onClick={() => { update((x) => ({ ...x, phases: parsed.phases, processes: parsed.processes, activities: [...x.activities, ...parsed.activities] })); setPaste('') }}>
                 {parsed.activities.length ? t('importN').replace('{n}', String(parsed.activities.length)) : t('nothingToImport')}
               </button>
               <label className="btn btn-quiet file-btn">

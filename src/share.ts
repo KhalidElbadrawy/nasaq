@@ -27,6 +27,7 @@ export function downloadInvite(p: Project, entityId: string) {
     client: p.client,
     entity: { ...e, units: [] },
     phases: p.phases,
+    processes: p.processes ?? [],
     activities: p.activities,
   })
 }
@@ -64,6 +65,7 @@ export function parseInvite(text: string): Project {
     client: d.client ?? { en: '', ar: '' },
     entities: [{ ...d.entity, units: [] }],
     phases: d.phases,
+    processes: Array.isArray(d.processes) ? d.processes : [],
     activities: d.activities,
     guest: { projectId: String(d.projectId), entityId: String(d.entity.id), rid: uid() },
   })

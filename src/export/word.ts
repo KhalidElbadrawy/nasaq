@@ -73,7 +73,8 @@ export async function exportWord(p: Project, lang: Lang) {
   ]
   for (const ph of r.phases) {
     raciRows.push(new D.TableRow({ children: [cell(ph.name, { bold: true, color: colors.blue, fill: colors.phase, span: r.entities.length + 2 })] }))
-    for (const a of ph.rows) {
+    for (const [n, a] of ph.rows.entries()) {
+      if (a.process && a.process !== ph.rows[n - 1]?.process) raciRows.push(new D.TableRow({ children: [cell(a.process, { bold: true, color: colors.muted, span: r.entities.length + 2 })] }))
       raciRows.push(new D.TableRow({
         cantSplit: true,
         children: [

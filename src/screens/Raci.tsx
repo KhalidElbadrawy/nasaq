@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react'
 import { useShared } from '../room'
 import { Ink } from '../ui'
 import { NeedsSetup, useI18n, useProject } from '../App'
-import { finalRoles, finalStatus, findings, isJoint, signoffState, sliceOf, type Entity, type Role } from '../types'
+import { finalRoles, finalStatus, findings, isJoint, procOf, signoffState, sliceOf, type Entity, type Role } from '../types'
 import type { Key } from '../i18n'
 
 const roles: Role[] = ['R', 'A', 'C', 'I']
@@ -35,7 +35,10 @@ export default function Raci({ toSetup }: { toSetup: () => void }) {
   const selContested = !!sel && selCell?.role === 'A' && finalStatus(p, sel.a) === 'contested'
   const selWhen = sel && (selCell?.from === 'claim' ? p.claimMeta[sel.e]?.[sel.a] : p.done[sel.a])
   const selNote = sel && p.notes[sel.a]?.trim()
-  const inSlice = (a: string) => slice === 'all' || !!finalRoles(p, a)[slice]
+  const [procSel, setProcSel] = useShared('raci.proc', 'all')
+  const procs = p.processes ?? []
+  const procOn = procs.some((x) => x.id === procSel) ? procSel : 'all'
+  const inSlice = (a: string) => (slice === 'all' || !!finalRoles(p, a)[slice]) && (procOn === 'all' || p.activities.find((x) => x.id === a)?.process === procOn)
 
   const runExport = async (f: Format) => {
     setMenu(false)
@@ -101,6 +104,14 @@ export default function Raci({ toSetup }: { toSetup: () => void }) {
                   {p.entities.map((e) => <option key={e.id} value={e.id}>{L(e.name)}</option>)}
                 </select>
               </label>
+              {procs.length > 0 && (
+                <label className="row small">{t('process')}
+                  <select value={procOn} onChange={(e) => setProcSel(e.target.value)}>
+                    <option value="all">{t('showAll')}</option>
+                    {p.phases.flatMap((ph) => procs.filter((x) => x.phase === ph.id).map((x) => <option key={x.id} value={x.id}>{L(ph.name)} › {L(x.name)}</option>))}
+                  </select>
+                </label>
+              )}
             </div>
           </div>
 
@@ -123,10 +134,13 @@ export default function Raci({ toSetup }: { toSetup: () => void }) {
                     return (
                       <Fragment key={ph.id}>
                         <tr className="phase-row"><th colSpan={p.entities.length + 2}>{L(ph.name)}</th></tr>
-                        {acts.map((a) => {
+                        {acts.map((a, n) => {
                           const s = finalStatus(p, a.id)
+                          const pr = procOf(p, a)
                           return (
-                            <tr key={a.id} className={s !== 'agreed' ? 'flag' : ''}>
+                            <Fragment key={a.id}>
+                            {pr && pr.id !== acts[n - 1]?.process && <tr className="proc-row"><th colSpan={p.entities.length + 2}>{L(pr.name)}</th></tr>}
+                            <tr className={s !== 'agreed' ? 'flag' : ''}>
                               <th className="col-act" scope="row">
                                 <b>{L(a.title)}</b>{a.decision && <i className="decision">{t('decision')}</i>}{isJoint(p, a.id) && <i className="decision joint-tag">{t('jointTag')}</i>}
                                 {other(a.title) && <small>{other(a.title)}</small>}
@@ -146,6 +160,7 @@ export default function Raci({ toSetup }: { toSetup: () => void }) {
                               })}
                               <td><span className={`status status-${s === 'agreed' && noR(a.id) ? 'noA' : s}`}>{s === 'agreed' ? (noR(a.id) ? t('st_noR') : isJoint(p, a.id) ? t('st_joint') : t('ok')) : t(`st_${s}` as Key)}</span></td>
                             </tr>
+                            </Fragment>
                           )
                         })}
                       </Fragment>

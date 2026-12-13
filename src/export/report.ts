@@ -1,12 +1,14 @@
 // A language-specific, presentation-ready view of the project, shared by the Excel, Word and PowerPoint exports.
 import { dict, type Key } from '../i18n'
-import { finalRoles, finalStatus, findings, isJoint, isResolved, issues, signoffState, statusOf, type Lang, type Project, type Role, type Status } from '../types'
+import { finalRoles, finalStatus, findings, isJoint, isResolved, issues, signoffState, statusOf, type Lang, type Project, type Role, type Status, procOf } from '../types'
 
 export type ReportRow = {
   id: string
   title: string
   alt: string
   decision: boolean
+  /** The process the activity sits under, or '' when it has none. */
+  process: string
   roles: Record<string, Role>
   status: Status | 'noR'
   statusLabel: string
@@ -44,7 +46,7 @@ export function buildReport(p: Project, lang: Lang) {
     const fs = finalStatus(p, a.id)
     const noR = fs === 'agreed' && !Object.values(roles).includes('R')
     return {
-      id: a.id, title: L(a.title), alt: alt(a.title), decision: a.decision, roles,
+      id: a.id, title: L(a.title), alt: alt(a.title), decision: a.decision, process: procOf(p, a) ? L(procOf(p, a)!.name) : '', roles,
       status: noR ? 'noR' : fs,
       statusLabel: fs === 'agreed' ? (noR ? t('st_noR') : isJoint(p, a.id) ? t('st_joint') : t('ok')) : t(`st_${fs}` as Key),
       ok: fs === 'agreed',

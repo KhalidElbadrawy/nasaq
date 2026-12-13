@@ -80,11 +80,13 @@ export async function exportPptx(p: Project, lang: Lang) {
       }),
     ])
   for (const ph of r.phases) {
-    for (let i = 0; i < ph.rows.length; i += ROWS_PER_SLIDE) {
-      const chunk = ph.rows.slice(i, i + ROWS_PER_SLIDE)
+    // A process heading takes a line of its own, so it counts towards the rows on a slide.
+    const lines = ph.rows.flatMap((a, n) => (a.process && a.process !== ph.rows[n - 1]?.process ? [a.process, a] : [a]))
+    for (let i = 0; i < lines.length; i += ROWS_PER_SLIDE) {
+      const chunk = lines.slice(i, i + ROWS_PER_SLIDE)
       const s = slide(`${r.t('step_raci')}: ${ph.name}${i ? ` (${r.t('x_cont')})` : ''}`, r.t('x_legend'))
       s.addTable(
-        [dir([head(r.t('activity')), ...r.entities.map((e) => head(e.short, { align: 'center', fontSize: nE > 6 ? 9 : 10 })), head(r.t('check'), { align: 'center' })]), ...chunk.map(raciRow)] as never,
+        [dir([head(r.t('activity')), ...r.entities.map((e) => head(e.short, { align: 'center', fontSize: nE > 6 ? 9 : 10 })), head(r.t('check'), { align: 'center' })]), ...chunk.map((x) => (typeof x === 'string' ? [c(x, { bold: true, italic: true, color: colors.muted, colspan: nE + 2 })] : raciRow(x)))] as never,
         { x: M, y: 1.4, w: W - 2 * M, colW, rowH: 0.46, border } as never,
       )
     }

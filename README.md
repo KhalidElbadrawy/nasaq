@@ -16,7 +16,9 @@ Also included:
 - Collection in the room by QR code, with no server. The room screen shows a code, a participant scans it, answers on their phone and shows an answers code to the lead's camera. Several people can answer for one entity, and the lead sees the spread and the written comments before the reveal.
 - A room display: a second window for the big screen that follows the lead's window and shows no position before the reveal. It needs the laptop in "extend" display mode.
 - A phone collector for rooms that only mirror the laptop: the lead's phone scans the answers, the lead reads there, and one code moves everything to the laptop.
-- Activity lists can be pasted from Excel or loaded from an .xlsx or CSV file.
+- Activity lists can be pasted from Excel or loaded from an .xlsx or CSV file. Columns are phase, process (optional), activity, decision. A phase or process name that is not in the project yet is created.
+- Processes are an optional level between phase and activity. They group the activity list, the live board, the matrix (with a filter) and the exports.
+- An activity can be added in the middle of a session from the live board or the Decisions screen. It lands right after the one being discussed.
 - An existing RACI matrix in Excel can be opened from the landing page as a new project, or merged into a project from Setup.
 - Joint accountability: when two or more entities are Accountable on purpose, the room records it in Resolve and the row counts as agreed.
 
