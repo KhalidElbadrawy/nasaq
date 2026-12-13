@@ -106,14 +106,6 @@ export const liveEn = {
   room_wait: 'Waiting for the project lead',
   room_waitHelp: 'Keep the lead’s window open. This screen follows it.',
 
-  tr_title: 'Automatic translation',
-  tr_help: 'Type each name once, in this language. The other language is filled in for you. Only these names are sent to the Nasaq translation service, which uses Claude. The client name is not translated and is never sent, nor are positions, comments and decisions.',
-  tr_offHelp: 'Off. You enter both languages yourself, and nothing typed in this project leaves this device.',
-  tr_suggested: 'Suggested',
-  tr_acceptHint: 'Filled in by automatic translation. Select to accept it, or edit the text.',
-  tr_working: 'Translating',
-  tr_failed: 'Not translated. Retry',
-  tr_failedHint: 'The translation service did not answer, so the other language is still missing. Select to try again.',
 }
 
 export const liveAr: typeof liveEn = {
@@ -223,12 +215,4 @@ export const liveAr: typeof liveEn = {
   room_wait: 'في انتظار مسؤول المشروع',
   room_waitHelp: 'أبقِ نافذة مسؤول المشروع مفتوحة. هذه الشاشة تتبعها.',
 
-  tr_title: 'الترجمة التلقائية',
-  tr_help: 'اكتب كل اسم مرة واحدة بهذه اللغة، وتُستكمل اللغة الأخرى تلقائيًا. تُرسل هذه الأسماء فقط إلى خدمة الترجمة في نسق التي تستخدم Claude. اسم العميل لا يُترجم ولا يُرسل أبدًا، وكذلك المواقف والتعليقات والقرارات.',
-  tr_offHelp: 'متوقفة. تُدخل اللغتين بنفسك، ولا يغادر هذا الجهاز أي شيء يُكتب في هذا المشروع.',
-  tr_suggested: 'مقترح',
-  tr_acceptHint: 'أُدخل بالترجمة التلقائية. اختره لاعتماده أو عدّل النص.',
-  tr_working: 'جارٍ الترجمة',
-  tr_failed: 'تعذّرت الترجمة. أعد المحاولة',
-  tr_failedHint: 'لم تستجب خدمة الترجمة، وما زالت اللغة الأخرى ناقصة. اختر لإعادة المحاولة.',
 }

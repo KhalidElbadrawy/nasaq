@@ -16,7 +16,6 @@ Also included:
 - Collection in the room by QR code, with no server. The room screen shows a code, a participant scans it, answers on their phone and shows an answers code to the lead's camera. Several people can answer for one entity, and the lead sees the spread and the written comments before the reveal.
 - A room display: a second window for the big screen that follows the lead's window and shows no position before the reveal. It needs the laptop in "extend" display mode.
 - A phone collector for rooms that only mirror the laptop: the lead's phone scans the answers, the lead reads there, and one code moves everything to the laptop.
-- Automatic translation of short labels between Arabic and English, in the formal wording of government documents. It is on by default and can be switched off per project at Scope. While it is on, each name is typed once in the interface language and the other language is filled in. It sends only those labels (project, entity, unit and role names, phases, activity titles, forum names and purposes, escalation levels) and never the client name, positions, comments, decisions or notes. A filled name is marked Suggested until a person edits or accepts it. Switched off, both language fields are shown and nothing is sent.
 - Activity lists can be pasted from Excel or loaded from an .xlsx or CSV file.
 - An existing RACI matrix in Excel can be opened from the landing page as a new project, or merged into a project from Setup.
 - Joint accountability: when two or more entities are Accountable on purpose, the room records it in Resolve and the row counts as agreed.
@@ -36,10 +35,6 @@ The build is one self-contained file, `dist/index.html`, that runs offline.
 
 ## Deploy
 
-Render: `render.yaml` defines a static site that rebuilds on every push to `main`, and the translation service.
-
-### Translation service
-
-`server/` is a small Node service with one endpoint, `POST /translate` with `{ text, to, kind }`. It keeps the API key on the server, answers only the app's own address, limits requests per address and per day, caps a label at 300 characters, stores nothing and never logs the text. Settings are environment variables: `ANTHROPIC_API_KEY` (required, entered in the Render dashboard, never committed), `ALLOWED_ORIGINS`, `PER_MINUTE`, `PER_DAY`, `DAILY_CAP` and `TRANSLATE_MODEL`. On the free plan the service sleeps after a quiet spell and the first label then waits for it to start.
+Render: `render.yaml` defines a static site that rebuilds on every push to `main`.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/KhalidElbadrawy/nasaq)

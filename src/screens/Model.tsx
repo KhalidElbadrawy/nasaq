@@ -110,8 +110,8 @@ function ForumsTab() {
               <span className="count">{t('m_nDecisions').replace('{n}', String(Object.values(p.placement).filter((v) => v === f.id).length))}</span>
               <button className="icon-btn" aria-label={`${t('delete')}: ${L(f.name)}`} title={t('delete')} onClick={() => del(f.id)}>×</button>
             </header>
-            <BiInput kind="forum" label={t('m_forumName')} value={f.name} onChange={(name) => set(f.id, { name })} />
-            <BiInput kind="purpose" label={t('m_purpose')} value={f.purpose} onChange={(purpose) => set(f.id, { purpose })} />
+            <BiInput label={t('m_forumName')} value={f.name} onChange={(name) => set(f.id, { name })} />
+            <BiInput label={t('m_purpose')} value={f.purpose} onChange={(purpose) => set(f.id, { purpose })} />
             <div className="field-row">
               <label>{t('m_cadence')}
                 <select value={f.cadence} onChange={(e) => set(f.id, { cadence: e.target.value as Cadence })}>
@@ -293,7 +293,7 @@ function EscalationTab() {
           {p.escalation.map((l, i) => (
             <li key={l.id} className="rung">
               <span className="rung-n">{i + 1}</span>
-              <BiInput kind="level" label={t('m_levelName')} value={l.name} onChange={(name) => setLevels((ls) => ls.map((x) => (x.id === l.id ? { ...x, name } : x)))} />
+              <BiInput label={t('m_levelName')} value={l.name} onChange={(name) => setLevels((ls) => ls.map((x) => (x.id === l.id ? { ...x, name } : x)))} />
               <label>{t('m_owner')}
                 <select value={l.owner} onChange={(e) => setLevels((ls) => ls.map((x) => (x.id === l.id ? { ...x, owner: e.target.value } : x)))}>
                   <option value="">{t('m_none')}</option>
