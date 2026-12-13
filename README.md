@@ -37,4 +37,4 @@ The build is one self-contained file, `dist/index.html`, that runs offline.
 
 Render: `render.yaml` defines a static site that rebuilds on every push to `main`.
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/KhalidElbadrawy/madar)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/KhalidElbadrawy/nasaq)

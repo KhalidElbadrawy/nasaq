@@ -156,8 +156,8 @@ export function merge(p: Project, d: Scanned | null): { project: Project; result
 export function appBase(): string {
   if (location.protocol.startsWith('http')) return location.origin + location.pathname
   try {
-    return localStorage.getItem('nasaq-url') || 'https://madar-q3i8.onrender.com/'
+    return localStorage.getItem('nasaq-url') || 'https://nasaq-app.onrender.com/'
   } catch {
-    return 'https://madar-q3i8.onrender.com/'
+    return 'https://nasaq-app.onrender.com/'
   }
 }
