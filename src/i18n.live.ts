@@ -105,6 +105,17 @@ export const liveEn = {
   room_badge: 'Room display',
   room_wait: 'Waiting for the project lead',
   room_waitHelp: 'Keep the lead’s window open. This screen follows it.',
+
+  tr_title: 'Automatic translation',
+  tr_help: 'Type a name in one language and the other is filled in for you, in the formal wording of government documents. Off unless you switch it on for this project.',
+  tr_sent: 'Sent when on: the short labels you type here. Project name, entity, unit and role names, phases, activity titles, forum names and purposes, escalation levels.',
+  tr_kept: 'Never sent: the client name, positions, comments, decisions and notes. They stay on this device.',
+  tr_note: 'Each label goes to the Nasaq translation service and on to Claude, an AI model from Anthropic. Check your firm and client policy before using it with real names.',
+  tr_suggested: 'Suggested',
+  tr_acceptHint: 'Filled in by automatic translation. Select to accept it, or edit the text.',
+  tr_working: 'Translating',
+  tr_failed: 'Not translated. Retry',
+  tr_failedHint: 'The translation service did not answer. Select to try again, or type the text yourself.',
 }
 
 export const liveAr: typeof liveEn = {
@@ -213,4 +224,15 @@ export const liveAr: typeof liveEn = {
   room_badge: 'عرض القاعة',
   room_wait: 'في انتظار مسؤول المشروع',
   room_waitHelp: 'أبقِ نافذة مسؤول المشروع مفتوحة. هذه الشاشة تتبعها.',
+
+  tr_title: 'الترجمة التلقائية',
+  tr_help: 'اكتب الاسم بإحدى اللغتين فيُستكمل باللغة الأخرى بصياغة رسمية تناسب الوثائق الحكومية. الخاصية متوقفة ما لم تفعّلها لهذا المشروع.',
+  tr_sent: 'يُرسل عند التفعيل: التسميات القصيرة التي تكتبها هنا. اسم المشروع، وأسماء الجهات والوحدات والأدوار، والمراحل، وعناوين الأنشطة، وأسماء اللجان وأغراضها، ومستويات التصعيد.',
+  tr_kept: 'لا يُرسل أبدًا: اسم العميل والمواقف والتعليقات والقرارات والملاحظات. تبقى على هذا الجهاز.',
+  tr_note: 'تُرسل كل تسمية إلى خدمة الترجمة في نسق ثم إلى Claude، وهو نموذج ذكاء اصطناعي من Anthropic. راجع سياسة شركتك وسياسة العميل قبل استخدامها مع أسماء حقيقية.',
+  tr_suggested: 'مقترح',
+  tr_acceptHint: 'أُدخل بالترجمة التلقائية. اختره لاعتماده أو عدّل النص.',
+  tr_working: 'جارٍ الترجمة',
+  tr_failed: 'تعذّرت الترجمة. أعد المحاولة',
+  tr_failedHint: 'لم تستجب خدمة الترجمة. اختر لإعادة المحاولة أو اكتب النص بنفسك.',
 }

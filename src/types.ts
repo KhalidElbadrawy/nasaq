@@ -1,5 +1,6 @@
 export type Lang = 'en' | 'ar'
-export type Bi = { en: string; ar: string }
+/** A name in both languages. `auto` marks the side filled in by automatic translation and not yet confirmed by a person. */
+export type Bi = { en: string; ar: string; auto?: Lang }
 export type Claim = 'A' | 'R' | 'N'
 export type Role = 'R' | 'A' | 'C' | 'I'
 /** A role set on the shared screen, or '-' to remove a claimed role. */
@@ -22,6 +23,8 @@ export type Project = {
   name: Bi
   client: Bi
   sample?: boolean
+  /** Automatic translation of short labels. Off unless switched on, because it sends each label to the translation service. */
+  translate?: boolean
   /** Set on a participant copy opened from an invitation. It holds the facilitator's project id. */
   guest?: { projectId: string; entityId?: string; rid?: string; collector?: boolean }
   /** How positions are captured: privately by each entity, or assigned live on the shared board. Older files have none, which means private. */

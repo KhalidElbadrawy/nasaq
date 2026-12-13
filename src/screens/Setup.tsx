@@ -1,20 +1,79 @@
 import { importRaci, sheetRows } from '../importRaci'
-import { useMemo, useState } from 'react'
-import { useShared } from '../room'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { isRoom, useShared } from '../room'
+import { MAX_LABEL, translateText, wake, type TKind } from '../translate'
 import { Ink } from '../ui'
 import { useI18n, useProject } from '../App'
-import { bi, palette, uid, type Activity, type Bi, type Entity, type Line, type Phase, type Project, type Unit } from '../types'
+import { bi, palette, uid, type Activity, type Bi, type Entity, type Lang, type Line, type Phase, type Project, type Unit } from '../types'
 import type { Key } from '../i18n'
 
 type Tab = 'details' | 'structure' | 'phases' | 'activities'
 const tabs: Tab[] = ['details', 'structure', 'phases', 'activities']
 
-/** A pair of inputs for the English and Arabic versions of one name. */
-export function BiInput({ label, value, onChange, hint }: { label: string; value: Bi; onChange: (v: Bi) => void; hint?: string }) {
+/**
+ * A pair of inputs for the English and Arabic versions of one name.
+ * With a `kind`, and when the project has automatic translation on, typing in one language fills the other after a short pause.
+ * A filled side is marked as suggested until a person edits or accepts it. Text a person typed is never replaced.
+ */
+export function BiInput({ label, value, onChange, hint, kind }: { label: string; value: Bi; onChange: (v: Bi) => void; hint?: string; kind?: TKind }) {
   const { t, lang } = useI18n()
-  const input = (k: 'en' | 'ar') => (
-    <input key={k} dir={k === 'ar' ? 'rtl' : 'ltr'} lang={k} value={value[k]} placeholder={t(k === 'ar' ? 'arabic' : 'english')} aria-label={`${label}, ${k === 'ar' ? 'Arabic' : 'English'}`} onChange={(e) => onChange({ ...value, [k]: e.target.value })} />
-  )
+  const { project } = useProject()
+  const on = Boolean(kind && project.translate && !isRoom)
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
+  const live = useRef({ value, onChange })
+  live.current = { value, onChange }
+  const timer = useRef<number | undefined>(undefined)
+  const pending = useRef<Lang | null>(null)
+
+  const run = (from: Lang) => {
+    window.clearTimeout(timer.current)
+    pending.current = null
+    const to: Lang = from === 'en' ? 'ar' : 'en'
+    const text = live.current.value[from].trim()
+    const free = (v: Bi) => !v[to].trim() || v.auto === to
+    if (!kind || !text || text.length > MAX_LABEL || !free(live.current.value)) return
+    setState('busy')
+    translateText(text, to, kind).then((out) => {
+      const now = live.current.value
+      // The person kept typing, or filled the other side themselves: drop this answer.
+      if (now[from].trim() !== text || !free(now)) return
+      live.current.onChange({ ...now, [to]: out, auto: to })
+      setState('idle')
+    }).catch(() => setState('failed'))
+  }
+  // A pause that is still waiting when the field goes away is sent at once.
+  useEffect(() => () => { if (pending.current) run(pending.current) }, [])
+
+  const edit = (k: Lang, text: string) => {
+    const o: Lang = k === 'en' ? 'ar' : 'en'
+    const next: Bi = { ...value, [k]: text }
+    if (next.auto === k) delete next.auto
+    // An emptied source takes its suggestion with it.
+    if (on && !text.trim() && next.auto === o) { next[o] = ''; delete next.auto }
+    onChange(next)
+    if (!on) return
+    window.clearTimeout(timer.current)
+    setState('idle')
+    pending.current = k
+    timer.current = window.setTimeout(() => run(k), 900)
+  }
+  const accept = () => { const next = { ...value }; delete next.auto; onChange(next) }
+
+  const input = (k: Lang) => {
+    const field = <input key={k} dir={k === 'ar' ? 'rtl' : 'ltr'} lang={k} value={value[k]} placeholder={t(k === 'ar' ? 'arabic' : 'english')} aria-label={`${label}, ${k === 'ar' ? 'Arabic' : 'English'}`} onChange={(e) => edit(k, e.target.value)} onBlur={() => { if (pending.current === k) run(k) }} />
+    if (!on) return field
+    const suggested = value.auto === k && Boolean(value[k])
+    const other: Lang = k === 'en' ? 'ar' : 'en'
+    const waiting = state !== 'idle' && pending.current === null && Boolean(value[other].trim()) && (!value[k].trim() || value.auto === k)
+    return (
+      <span key={k} data-k={k} className={`bi-cell ${suggested ? 'suggested' : ''}`}>
+        {field}
+        {suggested && <button type="button" className="bi-tag" onClick={accept} title={t('tr_acceptHint')}>{t('tr_suggested')} <b>✓</b></button>}
+        {!suggested && waiting && state === 'busy' && <span className="bi-tag busy" role="status">{t('tr_working')}</span>}
+        {!suggested && waiting && state === 'failed' && <button type="button" className="bi-tag failed" onClick={() => run(other)} title={t('tr_failedHint')}>{t('tr_failed')}</button>}
+      </span>
+    )
+  }
   // The interface language comes first.
   return (
     <div className="bi" role="group" aria-label={label}>
@@ -80,6 +139,7 @@ export default function Setup({ next }: { next: () => void }) {
   const [raciMsg, setRaciMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const parsed = useMemo(() => parseActivities(paste, p), [paste, p])
   const ready = p.entities.length > 0 && p.activities.length > 0
+  useEffect(() => { if (p.translate && !isRoom) wake() }, [p.translate])
 
   const setEntity = (id: string, patch: Partial<Entity>) => update((x) => ({ ...x, entities: x.entities.map((e) => (e.id === id ? { ...e, ...patch } : e)) }))
   const setUnits = (id: string, fn: (u: Unit[]) => Unit[]) => update((x) => ({ ...x, entities: x.entities.map((e) => (e.id === id ? { ...e, units: fn(e.units) } : e)) }))
@@ -131,12 +191,26 @@ export default function Setup({ next }: { next: () => void }) {
         ))}
       </div>
 
-      {tab === 'details' && (
+      {tab === 'details' && (<>
         <section className="panel">
-          <BiInput label={t('projectName')} value={p.name} onChange={(name) => update((x) => ({ ...x, name }))} />
+          <BiInput kind="project" label={t('projectName')} value={p.name} onChange={(name) => update((x) => ({ ...x, name }))} />
           <BiInput label={t('client')} value={p.client} onChange={(client) => update((x) => ({ ...x, client }))} />
         </section>
-      )}
+        <section className={`panel tr-panel ${p.translate ? 'on' : ''}`}>
+          <div className="tr-head">
+            <div>
+              <h2>{t('tr_title')}</h2>
+              <p className="muted">{t('tr_help')}</p>
+            </div>
+            <button role="switch" aria-checked={Boolean(p.translate)} aria-label={t('tr_title')} className={`switch ${p.translate ? 'on' : ''}`} onClick={() => { if (!p.translate) wake(); update((x) => ({ ...x, translate: !x.translate })) }}><i /></button>
+          </div>
+          <ul className="tr-facts">
+            <li className="sent">{t('tr_sent')}</li>
+            <li className="kept">{t('tr_kept')}</li>
+            <li className="note">{t('tr_note')}</li>
+          </ul>
+        </section>
+      </>)}
 
       {tab === 'structure' && (
         <>
@@ -149,8 +223,8 @@ export default function Setup({ next }: { next: () => void }) {
                 <div className="entity-head">
                   <button className="swatch" aria-label="Colour" title="Colour" onClick={() => setEntity(e.id, { color: palette[(palette.indexOf(e.color) + 1) % palette.length] })} />
                   <div className="grow">
-                    <BiInput label={t('entityName')} value={e.name} onChange={(name) => setEntity(e.id, { name })} />
-                    <BiInput label={t('shortName')} hint={`(${t('shortHelp')})`} value={e.short} onChange={(short) => setEntity(e.id, { short })} />
+                    <BiInput kind="entity" label={t('entityName')} value={e.name} onChange={(name) => setEntity(e.id, { name })} />
+                    <BiInput kind="short" label={t('shortName')} hint={`(${t('shortHelp')})`} value={e.short} onChange={(short) => setEntity(e.id, { short })} />
                   </div>
                   <Del label={`${t('delete')}: ${L(e.name)}`} onClick={() => update((x) => ({ ...x, entities: x.entities.filter((y) => y.id !== e.id) }))} />
                 </div>
@@ -158,12 +232,12 @@ export default function Setup({ next }: { next: () => void }) {
                   {e.units.map((u) => (
                     <div key={u.id} className="unit">
                       <div className="row">
-                        <div className="grow"><BiInput label={t('unitName')} value={u.name} onChange={(name) => setUnits(e.id, (us) => us.map((y) => (y.id === u.id ? { ...y, name } : y)))} /></div>
+                        <div className="grow"><BiInput kind="unit" label={t('unitName')} value={u.name} onChange={(name) => setUnits(e.id, (us) => us.map((y) => (y.id === u.id ? { ...y, name } : y)))} /></div>
                         <Del label={`${t('delete')}: ${L(u.name)}`} onClick={() => setUnits(e.id, (us) => us.filter((y) => y.id !== u.id))} />
                       </div>
                       {u.roles.map((r) => (
                         <div key={r.id} className="row role">
-                          <div className="grow"><BiInput label={t('roleName')} value={r.name} onChange={(name) => setUnits(e.id, (us) => us.map((y) => (y.id === u.id ? { ...y, roles: y.roles.map((z) => (z.id === r.id ? { ...z, name } : z)) } : y)))} /></div>
+                          <div className="grow"><BiInput kind="role" label={t('roleName')} value={r.name} onChange={(name) => setUnits(e.id, (us) => us.map((y) => (y.id === u.id ? { ...y, roles: y.roles.map((z) => (z.id === r.id ? { ...z, name } : z)) } : y)))} /></div>
                           <Del label={`${t('delete')}: ${L(r.name)}`} onClick={() => setUnits(e.id, (us) => us.map((y) => (y.id === u.id ? { ...y, roles: y.roles.filter((z) => z.id !== r.id) } : y)))} />
                         </div>
                       ))}
@@ -207,7 +281,7 @@ export default function Setup({ next }: { next: () => void }) {
             return (
               <div key={ph.id} className="row">
                 <span className="step-n">{i + 1}</span>
-                <div className="grow"><BiInput label={t('phaseName')} value={ph.name} onChange={(name) => setPhases((list) => list.map((y) => (y.id === ph.id ? { ...y, name } : y)))} /></div>
+                <div className="grow"><BiInput kind="phase" label={t('phaseName')} value={ph.name} onChange={(name) => setPhases((list) => list.map((y) => (y.id === ph.id ? { ...y, name } : y)))} /></div>
                 <button className="icon-btn" disabled={i === 0} onClick={() => move(-1)} aria-label={t('moveUp')} title={t('moveUp')}>↑</button>
                 <button className="icon-btn" disabled={i === p.phases.length - 1} onClick={() => move(1)} aria-label={t('moveDown')} title={t('moveDown')}>↓</button>
                 <Del label={`${t('delete')}: ${L(ph.name)}`} disabled={used} title={used ? t('phaseInUse') : undefined} onClick={() => setPhases((list) => list.filter((y) => y.id !== ph.id))} />
@@ -228,7 +302,7 @@ export default function Setup({ next }: { next: () => void }) {
                 <select aria-label={t('phase')} value={a.phase} onChange={(e) => setActivity(a.id, { phase: e.target.value })}>
                   {p.phases.map((ph) => <option key={ph.id} value={ph.id}>{L(ph.name) || t('phaseName')}</option>)}
                 </select>
-                <div className="grow"><BiInput label={t('activity')} value={a.title} onChange={(title) => setActivity(a.id, { title })} /></div>
+                <div className="grow"><BiInput kind="activity" label={t('activity')} value={a.title} onChange={(title) => setActivity(a.id, { title })} /></div>
                 <label className="check"><input type="checkbox" checked={a.decision} onChange={(e) => setActivity(a.id, { decision: e.target.checked })} />{t('decision')}</label>
                 <Del label={`${t('delete')}: ${L(a.title)}`} onClick={() => update((x) => ({ ...x, activities: x.activities.filter((y) => y.id !== a.id) }))} />
               </div>

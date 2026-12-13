@@ -7,7 +7,7 @@ export const posEn = {
   heroTag: 'From alignment to accountability.',
   footer: 'nasaq. From alignment to accountability.',
   heroBody: 'Nasaq is a collaborative platform for designing governance and operating models. It turns discussions, negotiations and decisions between entities into a structured model you can act on: who is accountable, how parties work together, and where decisions are taken.',
-  privacy: 'Project data stays on this device. Nothing is uploaded.',
+  privacy: 'Project data stays on this device. Automatic translation is off unless you switch it on, and then sends short labels only.',
   stagesLabel: 'Stages',
   // Stages
   step_setup: 'Scope',
@@ -105,7 +105,7 @@ export const posEn = {
   out3_t: 'An operating and collaboration model',
   out3_b: 'Decision rights, governance forums, an escalation path, and how each pair of entities works together.',
   trust_title: 'Built for sensitive engagements',
-  trust1_b: 'Project data is stored in this browser. Nothing is uploaded.',
+  trust1_b: 'Project data is stored in this browser. Automatic translation is optional and off by default. When you switch it on for a project it sends the short labels you type, never positions, comments or decisions.',
   cta_title: 'From alignment to accountability.',
   cta_sub: 'Design your next governance model with Nasaq. Start with the sample project and walk through the full flow.',
 }
@@ -117,7 +117,7 @@ export const posAr: typeof posEn = {
   heroTag: 'من المواءمة إلى المساءلة.',
   footer: 'نسق. من المواءمة إلى المساءلة.',
   heroBody: '«نسق» منصة تشاركية لتصميم نماذج الحوكمة والنماذج التشغيلية. تحوّل النقاشات والمفاوضات والقرارات بين الجهات إلى نموذج منظَّم قابل للتطبيق: من يُساءَل، وكيف تعمل الأطراف معاً، وأين تُتخذ القرارات.',
-  privacy: 'تبقى بيانات المشروع على هذا الجهاز ولا يُرفع أي شيء.',
+  privacy: 'تبقى بيانات المشروع على هذا الجهاز. الترجمة التلقائية متوقفة ما لم تفعّلها، وعندها تُرسل التسميات القصيرة فقط.',
   stagesLabel: 'المراحل',
   step_setup: 'النطاق',
   step_claim: 'المواقف',
@@ -210,7 +210,7 @@ export const posAr: typeof posEn = {
   out3_t: 'نموذج تشغيلي ونموذج تعاون',
   out3_b: 'صلاحيات القرار ولجان الحوكمة ومسار التصعيد، وكيف تعمل كل جهتين معاً.',
   trust_title: 'مصمَّم للمشاريع الحساسة',
-  trust1_b: 'تُحفظ بيانات المشروع في هذا المتصفح ولا يُرفع أي شيء.',
+  trust1_b: 'تُحفظ بيانات المشروع في هذا المتصفح. الترجمة التلقائية اختيارية ومتوقفة افتراضيًا. عند تفعيلها لمشروع تُرسل التسميات القصيرة التي تكتبها فقط، ولا تُرسل المواقف أو التعليقات أو القرارات.',
   cta_title: 'من المواءمة إلى المساءلة.',
   cta_sub: 'صمّم نموذج الحوكمة القادم مع «نسق». ابدأ بالمشروع التجريبي وتابع المسار كاملاً.',
 }
