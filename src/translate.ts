@@ -12,6 +12,12 @@ const base = () => {
 export const MAX_LABEL = 300
 const memo = new Map<string, string>()
 
+// At most three calls run at once, so opening a long list that needs filling does not flood the service.
+let running = 0
+const waiting: (() => void)[] = []
+const turn = () => new Promise<void>((go) => { if (running < 3) { running++; go() } else waiting.push(go) })
+const release = () => { const next = waiting.shift(); if (next) next(); else running-- }
+
 /** Starts the service if it is asleep, so the first label does not wait for it. */
 export function wake() {
   fetch(`${base()}/health`).catch(() => {})
@@ -22,6 +28,7 @@ export async function translateText(text: string, to: Lang, kind: TKind): Promis
   const key = `${to}|${kind}|${text}`
   const hit = memo.get(key)
   if (hit) return hit
+  await turn()
   const ctl = new AbortController()
   // The service may need most of a minute to start after a quiet spell.
   const timer = setTimeout(() => ctl.abort(), 70_000)
@@ -34,5 +41,6 @@ export async function translateText(text: string, to: Lang, kind: TKind): Promis
     return out
   } finally {
     clearTimeout(timer)
+    release()
   }
 }

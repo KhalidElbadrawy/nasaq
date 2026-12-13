@@ -11,15 +11,17 @@ type Tab = 'details' | 'structure' | 'phases' | 'activities'
 const tabs: Tab[] = ['details', 'structure', 'phases', 'activities']
 
 /**
- * A pair of inputs for the English and Arabic versions of one name.
- * With a `kind`, and when the project has automatic translation on, typing in one language fills the other after a short pause.
+ * The name of one thing in English and Arabic.
+ * With a `kind`, and while the project has automatic translation on, only the field in the interface language is shown.
+ * The other language is filled in after a short pause, and a name that exists in one language only is completed when it is shown.
  * A filled side is marked as suggested until a person edits or accepts it. Text a person typed is never replaced.
+ * Without translation both fields are shown, because nothing else would fill the second one.
  */
 export function BiInput({ label, value, onChange, hint, kind }: { label: string; value: Bi; onChange: (v: Bi) => void; hint?: string; kind?: TKind }) {
   const { t, lang } = useI18n()
   const { project } = useProject()
-  const on = Boolean(kind && project.translate && !isRoom)
-  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
+  const on = Boolean(kind && project.translate !== false && !isRoom)
+  const [state, setState] = useState<{ s: 'busy' | 'failed'; from: Lang } | null>(null)
   const live = useRef({ value, onChange })
   live.current = { value, onChange }
   const timer = useRef<number | undefined>(undefined)
@@ -32,17 +34,24 @@ export function BiInput({ label, value, onChange, hint, kind }: { label: string;
     const text = live.current.value[from].trim()
     const free = (v: Bi) => !v[to].trim() || v.auto === to
     if (!kind || !text || text.length > MAX_LABEL || !free(live.current.value)) return
-    setState('busy')
+    setState({ s: 'busy', from })
     translateText(text, to, kind).then((out) => {
       const now = live.current.value
       // The person kept typing, or filled the other side themselves: drop this answer.
       if (now[from].trim() !== text || !free(now)) return
       live.current.onChange({ ...now, [to]: out, auto: to })
-      setState('idle')
-    }).catch(() => setState('failed'))
+      setState(null)
+    }).catch(() => setState({ s: 'failed', from }))
   }
   // A pause that is still waiting when the field goes away is sent at once.
   useEffect(() => () => { if (pending.current) run(pending.current) }, [])
+  // A name that exists in one language only is completed when it is shown.
+  useEffect(() => {
+    if (!on) return
+    const v = live.current.value
+    if (v.en.trim() && !v.ar.trim()) run('en')
+    else if (v.ar.trim() && !v.en.trim()) run('ar')
+  }, [on])
 
   const edit = (k: Lang, text: string) => {
     const o: Lang = k === 'en' ? 'ar' : 'en'
@@ -53,32 +62,31 @@ export function BiInput({ label, value, onChange, hint, kind }: { label: string;
     onChange(next)
     if (!on) return
     window.clearTimeout(timer.current)
-    setState('idle')
+    setState(null)
     pending.current = k
     timer.current = window.setTimeout(() => run(k), 900)
   }
   const accept = () => { const next = { ...value }; delete next.auto; onChange(next) }
 
   const input = (k: Lang) => {
-    const field = <input key={k} dir={k === 'ar' ? 'rtl' : 'ltr'} lang={k} value={value[k]} placeholder={t(k === 'ar' ? 'arabic' : 'english')} aria-label={`${label}, ${k === 'ar' ? 'Arabic' : 'English'}`} onChange={(e) => edit(k, e.target.value)} onBlur={() => { if (pending.current === k) run(k) }} />
+    const field = <input key={k} dir={k === 'ar' ? 'rtl' : 'ltr'} lang={k} value={value[k]} placeholder={on ? undefined : t(k === 'ar' ? 'arabic' : 'english')} aria-label={on ? label : `${label}, ${k === 'ar' ? 'Arabic' : 'English'}`} onChange={(e) => edit(k, e.target.value)} onBlur={() => { if (pending.current === k) run(k) }} />
     if (!on) return field
     const suggested = value.auto === k && Boolean(value[k])
-    const other: Lang = k === 'en' ? 'ar' : 'en'
-    const waiting = state !== 'idle' && pending.current === null && Boolean(value[other].trim()) && (!value[k].trim() || value.auto === k)
+    const filling = state?.s === 'busy' && state.from !== k && !suggested
     return (
-      <span key={k} data-k={k} className={`bi-cell ${suggested ? 'suggested' : ''}`}>
+      <span key={k} data-k={k} className={`bi-cell ${suggested ? 'suggested' : ''} ${state?.s === 'failed' ? 'unfilled' : ''}`}>
         {field}
         {suggested && <button type="button" className="bi-tag" onClick={accept} title={t('tr_acceptHint')}>{t('tr_suggested')} <b>✓</b></button>}
-        {!suggested && waiting && state === 'busy' && <span className="bi-tag busy" role="status">{t('tr_working')}</span>}
-        {!suggested && waiting && state === 'failed' && <button type="button" className="bi-tag failed" onClick={() => run(other)} title={t('tr_failedHint')}>{t('tr_failed')}</button>}
+        {filling && <span className="bi-tag busy" role="status">{t('tr_working')}</span>}
+        {state?.s === 'failed' && <button type="button" className="bi-tag failed" onClick={() => run(state.from)} title={t('tr_failedHint')}>{t('tr_failed')}</button>}
       </span>
     )
   }
-  // The interface language comes first.
+  // With translation on, one field in the interface language. Otherwise both, the interface language first.
   return (
-    <div className="bi" role="group" aria-label={label}>
+    <div className={`bi ${on ? 'one' : ''}`} role="group" aria-label={label}>
       <span className="bi-label">{label}{hint && <small> {hint}</small>}</span>
-      {lang === 'ar' ? [input('ar'), input('en')] : [input('en'), input('ar')]}
+      {on ? input(lang) : lang === 'ar' ? [input('ar'), input('en')] : [input('en'), input('ar')]}
     </div>
   )
 }
@@ -139,7 +147,8 @@ export default function Setup({ next }: { next: () => void }) {
   const [raciMsg, setRaciMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const parsed = useMemo(() => parseActivities(paste, p), [paste, p])
   const ready = p.entities.length > 0 && p.activities.length > 0
-  useEffect(() => { if (p.translate && !isRoom) wake() }, [p.translate])
+  const trOn = p.translate !== false
+  useEffect(() => { if (trOn && !isRoom) wake() }, [trOn])
 
   const setEntity = (id: string, patch: Partial<Entity>) => update((x) => ({ ...x, entities: x.entities.map((e) => (e.id === id ? { ...e, ...patch } : e)) }))
   const setUnits = (id: string, fn: (u: Unit[]) => Unit[]) => update((x) => ({ ...x, entities: x.entities.map((e) => (e.id === id ? { ...e, units: fn(e.units) } : e)) }))
@@ -191,26 +200,16 @@ export default function Setup({ next }: { next: () => void }) {
         ))}
       </div>
 
-      {tab === 'details' && (<>
+      {tab === 'details' && (
         <section className="panel">
           <BiInput kind="project" label={t('projectName')} value={p.name} onChange={(name) => update((x) => ({ ...x, name }))} />
           <BiInput label={t('client')} value={p.client} onChange={(client) => update((x) => ({ ...x, client }))} />
-        </section>
-        <section className={`panel tr-panel ${p.translate ? 'on' : ''}`}>
-          <div className="tr-head">
-            <div>
-              <h2>{t('tr_title')}</h2>
-              <p className="muted">{t('tr_help')}</p>
-            </div>
-            <button role="switch" aria-checked={Boolean(p.translate)} aria-label={t('tr_title')} className={`switch ${p.translate ? 'on' : ''}`} onClick={() => { if (!p.translate) wake(); update((x) => ({ ...x, translate: !x.translate })) }}><i /></button>
+          <div className="tr-row">
+            <button role="switch" aria-checked={trOn} aria-label={t('tr_title')} className={`switch ${trOn ? 'on' : ''}`} onClick={() => update((x) => ({ ...x, translate: x.translate === false }))}><i /></button>
+            <span><b>{t('tr_title')}</b> <span className="muted">{t(trOn ? 'tr_help' : 'tr_offHelp')}</span></span>
           </div>
-          <ul className="tr-facts">
-            <li className="sent">{t('tr_sent')}</li>
-            <li className="kept">{t('tr_kept')}</li>
-            <li className="note">{t('tr_note')}</li>
-          </ul>
         </section>
-      </>)}
+      )}
 
       {tab === 'structure' && (
         <>

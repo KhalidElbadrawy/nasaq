@@ -23,7 +23,7 @@ export type Project = {
   name: Bi
   client: Bi
   sample?: boolean
-  /** Automatic translation of short labels. Off unless switched on, because it sends each label to the translation service. */
+  /** Automatic translation of short labels. On unless this is false. When on, each label typed at Scope goes to the translation service. */
   translate?: boolean
   /** Set on a participant copy opened from an invitation. It holds the facilitator's project id. */
   guest?: { projectId: string; entityId?: string; rid?: string; collector?: boolean }

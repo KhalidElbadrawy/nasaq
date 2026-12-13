@@ -107,15 +107,13 @@ export const liveEn = {
   room_waitHelp: 'Keep the lead’s window open. This screen follows it.',
 
   tr_title: 'Automatic translation',
-  tr_help: 'Type a name in one language and the other is filled in for you, in the formal wording of government documents. Off unless you switch it on for this project.',
-  tr_sent: 'Sent when on: the short labels you type here. Project name, entity, unit and role names, phases, activity titles, forum names and purposes, escalation levels.',
-  tr_kept: 'Never sent: the client name, positions, comments, decisions and notes. They stay on this device.',
-  tr_note: 'Each label goes to the Nasaq translation service and on to Claude, an AI model from Anthropic. Check your firm and client policy before using it with real names.',
+  tr_help: 'Type each name once, in this language. The other language is filled in for you. Only these names are sent to the Nasaq translation service, which uses Claude. The client name, positions, comments and decisions are never sent.',
+  tr_offHelp: 'Off. You enter both languages yourself, and nothing typed in this project leaves this device.',
   tr_suggested: 'Suggested',
   tr_acceptHint: 'Filled in by automatic translation. Select to accept it, or edit the text.',
   tr_working: 'Translating',
   tr_failed: 'Not translated. Retry',
-  tr_failedHint: 'The translation service did not answer. Select to try again, or type the text yourself.',
+  tr_failedHint: 'The translation service did not answer, so the other language is still missing. Select to try again.',
 }
 
 export const liveAr: typeof liveEn = {
@@ -226,13 +224,11 @@ export const liveAr: typeof liveEn = {
   room_waitHelp: 'أبقِ نافذة مسؤول المشروع مفتوحة. هذه الشاشة تتبعها.',
 
   tr_title: 'الترجمة التلقائية',
-  tr_help: 'اكتب الاسم بإحدى اللغتين فيُستكمل باللغة الأخرى بصياغة رسمية تناسب الوثائق الحكومية. الخاصية متوقفة ما لم تفعّلها لهذا المشروع.',
-  tr_sent: 'يُرسل عند التفعيل: التسميات القصيرة التي تكتبها هنا. اسم المشروع، وأسماء الجهات والوحدات والأدوار، والمراحل، وعناوين الأنشطة، وأسماء اللجان وأغراضها، ومستويات التصعيد.',
-  tr_kept: 'لا يُرسل أبدًا: اسم العميل والمواقف والتعليقات والقرارات والملاحظات. تبقى على هذا الجهاز.',
-  tr_note: 'تُرسل كل تسمية إلى خدمة الترجمة في نسق ثم إلى Claude، وهو نموذج ذكاء اصطناعي من Anthropic. راجع سياسة شركتك وسياسة العميل قبل استخدامها مع أسماء حقيقية.',
+  tr_help: 'اكتب كل اسم مرة واحدة بهذه اللغة، وتُستكمل اللغة الأخرى تلقائيًا. تُرسل هذه الأسماء فقط إلى خدمة الترجمة في نسق التي تستخدم Claude. لا يُرسل اسم العميل ولا المواقف ولا التعليقات ولا القرارات.',
+  tr_offHelp: 'متوقفة. تُدخل اللغتين بنفسك، ولا يغادر هذا الجهاز أي شيء يُكتب في هذا المشروع.',
   tr_suggested: 'مقترح',
   tr_acceptHint: 'أُدخل بالترجمة التلقائية. اختره لاعتماده أو عدّل النص.',
   tr_working: 'جارٍ الترجمة',
   tr_failed: 'تعذّرت الترجمة. أعد المحاولة',
-  tr_failedHint: 'لم تستجب خدمة الترجمة. اختر لإعادة المحاولة أو اكتب النص بنفسك.',
+  tr_failedHint: 'لم تستجب خدمة الترجمة، وما زالت اللغة الأخرى ناقصة. اختر لإعادة المحاولة.',
 }

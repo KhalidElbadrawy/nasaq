@@ -8,7 +8,7 @@ const PORT = Number(process.env.PORT || 8787)
 const MODEL = process.env.TRANSLATE_MODEL || 'claude-opus-5-5'
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://nasaq-app.onrender.com,http://localhost:4173,http://localhost:5173,null').split(',').map((s) => s.trim())
 const MAX_CHARS = 300
-const PER_MINUTE = Number(process.env.PER_MINUTE || 40)
+const PER_MINUTE = Number(process.env.PER_MINUTE || 120)
 const PER_DAY = Number(process.env.PER_DAY || 1500)
 const DAILY_CAP = Number(process.env.DAILY_CAP || 6000)
 
