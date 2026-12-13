@@ -109,6 +109,7 @@ export function buildReport(p: Project, lang: Lang) {
   return {
     lang, rtl: lang === 'ar', t,
     title: L(p.name) || t('untitled'),
+    summary: p.summary?.[lang]?.trim() ?? '',
     client: L(p.client),
     date: fmt(Date.now()),
     entities, phases, log, trace, checks, signoff,

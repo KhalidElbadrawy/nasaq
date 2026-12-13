@@ -16,3 +16,22 @@ services:
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
+
+  # The assistant service. It adds the skill set and the API key to each step of the assistant's conversation.
+  # The key is entered in the Render dashboard and never committed. The service keeps its first name, from when it translated labels.
+  - type: web
+    name: nasaq-translate
+    runtime: node
+    plan: free
+    branch: main
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: node index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ALLOWED_ORIGINS
+        value: https://nasaq-app.onrender.com,null
+      - key: ANTHROPIC_API_KEY
+        sync: false

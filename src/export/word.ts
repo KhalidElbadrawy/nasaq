@@ -44,6 +44,11 @@ export async function exportWord(p: Project, lang: Lang) {
   children.push(para(`${r.t('x_date')}: ${r.date}`))
   if (r.draft) children.push(para(r.t('x_draft'), { bold: true, color: colors.bad, before: 120 }))
 
+  if (r.summary) {
+    children.push(heading(r.t('x_execSummary')))
+    for (const x of r.summary.split(/\n{2,}/)) children.push(para(x.replace(/\n/g, ' '), { size: 11, after: 140 }))
+  }
+
   // Summary
   children.push(heading(r.t('x_summary')))
   children.push(table([

@@ -30,6 +30,10 @@ export type Project = {
   guest?: { projectId: string; entityId?: string; rid?: string; collector?: boolean }
   /** How positions are captured: privately by each entity, or assigned live on the shared board. Older files have none, which means private. */
   mode?: 'private' | 'live'
+  /** The assistant is switched on for this project. Off by default: using it sends project content to an AI service. */
+  ai?: boolean
+  /** The executive summary that opens the Word and PowerPoint exports. */
+  summary?: Bi
   /** How far the project goes. Steps past it are hidden, never deleted. Default: the full operating model. */
   extent?: Extent
   /** responses[rid]: one person's answers, received by code. Several people can answer for one entity. */

@@ -2,6 +2,7 @@ import { useShared } from '../room'
 import { Comments } from './Collect'
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { AddActivity } from './AddActivity'
+import { focus } from '../assistant/tools'
 import { ExportPositions } from './ExportPositions'
 import { extentOf, finalRoles, finalStatus, isJoint, isResolved, issues, procOf, statusOf, type Mark } from '../types'
 import type { Key } from '../i18n'
@@ -19,6 +20,7 @@ export default function Resolve({ next, toSetup }: { next: () => void; toSetup: 
 
   const all = [...open, ...agreed]
   const a = all.find((x) => x.id === selId) ?? all[0]
+  focus.activityId = a?.id
   const idx = all.indexOf(a)
   const isIssue = open.includes(a)
   const roles = finalRoles(p, a.id)

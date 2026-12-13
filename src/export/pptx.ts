@@ -41,6 +41,11 @@ export async function exportPptx(p: Project, lang: Lang) {
   ts.addText(r.t('x_title'), { x: M + 0.3, y: 3.5, w: W - 2 * M - 0.6, h: 0.6, fontFace: font, fontSize: 20, color: colors.lightBlue, align: start, rtlMode: rtl })
   ts.addText([r.client, r.date].filter(Boolean).join('  |  '), { x: M + 0.3, y: 4.3, w: W - 2 * M - 0.6, h: 0.4, fontFace: font, fontSize: 14, color: colors.white, align: start, rtlMode: rtl })
 
+  if (r.summary) {
+    const es = slide(r.t('x_execSummary'))
+    es.addText(r.summary, { x: M, y: 1.4, w: W - 2 * M, h: 5.4, fontFace: font, fontSize: r.summary.length > 1100 ? 13 : 16, color: colors.dark, align: start, valign: 'top', rtlMode: rtl, paraSpaceAfter: 10, fit: 'shrink' })
+  }
+
   // Summary slide: five figures
   const sm = slide(r.t('x_summary'), r.draft ? r.t('x_draft') : undefined)
   const figs = dir([

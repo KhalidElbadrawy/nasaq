@@ -16,6 +16,7 @@ import Model from './screens/Model'
 import Overview from './screens/Overview'
 import { Ink, Logo } from './ui'
 import { modelFindings } from './model'
+import { Assistant } from './assistant/Assistant'
 import { isResolved, issues, progressOf, signoffState } from './types'
 
 export type Screen = 'landing' | 'overview' | 'setup' | 'claim' | 'reveal' | 'resolve' | 'raci' | 'model' | 'live'
@@ -272,6 +273,7 @@ export default function App() {
             {screen === 'resolve' && !project.guest && <Resolve next={() => setScreen('raci')} toSetup={() => setScreen('setup')} />}
             {screen === 'raci' && !project.guest && <Raci toSetup={() => setScreen('setup')} />}
             {screen === 'model' && !project.guest && <Model toSetup={() => setScreen('setup')} />}
+            {!project.guest && <Assistant screen={screen} />}
           </ProjectCtx.Provider>
         )}
       </main>

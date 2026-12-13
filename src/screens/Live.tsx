@@ -3,6 +3,7 @@ import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, use
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { isRoom, useShared } from '../room'
 import { AddActivity } from './AddActivity'
+import { focus } from '../assistant/tools'
 import { ExportPositions } from './ExportPositions'
 import { extentOf, finalRoles, finalStatus, isJoint, isResolved, procOf, type Activity, type Entity, type Project, type Role } from '../types'
 import type { Key } from '../i18n'
@@ -55,6 +56,7 @@ export default function Live({ next, toSetup }: { next: () => void; toSetup: () 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
 
   const a = p.activities.find((x) => x.id === selId) ?? p.activities[0]
+  focus.activityId = a?.id
   const idx = a ? p.activities.indexOf(a) : 0
   const rs = a ? finalRoles(p, a.id) : {}
   const nA = Object.values(rs).filter((r) => r === 'A').length

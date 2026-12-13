@@ -23,6 +23,31 @@ Also included:
 - An existing RACI matrix in Excel can be opened from the landing page as a new project, or merged into a project from Setup.
 - Joint accountability: when two or more entities are Accountable on purpose, the room records it in Resolve and the row counts as agreed.
 
+
+## Assistant
+
+An optional assistant sits in a side panel. It is off by default and is switched on per project, after a notice that says what is sent. It reads the project through tools that run in the browser and it changes nothing itself: every suggestion is a card that the project lead applies or dismisses. The client name and the comments people wrote are never sent.
+
+Its skills are defined in `server/skills.js`, which is also where the system prompt is assembled:
+
+| Skill | What it does |
+|---|---|
+| Draft the scope | Phases, processes and activities from a description or a pasted mandate. |
+| Clean up the activity list | Duplicates, vague wording, activities that hide two accountabilities, wrong decision flags. |
+| Explain a clash | What each entity holds on an activity and why the positions cannot stand together. |
+| Propose ways to settle it | Two or three options with roles, a trade-off and a decision note each. |
+| Write the decision note | The facilitator's rough reasons as one or two formal sentences. |
+| Review the accountability matrix | Patterns the rule checks do not catch, with a question for the room on each. |
+| Draft the operating model | Forums, decision placements and an escalation path from the agreed matrix. |
+| Write the executive summary | The text that opens the Word and PowerPoint exports. |
+| Translate the names | Names missing in Arabic or English, in the register of government documents. |
+| Answer questions about the project | What is open, who holds what, how far the work is. |
+| Explain the method | RACI, forums and escalation. Sends no project content. |
+
+The service in `server/` relays each step of the conversation to the Claude API with the skill set and the API key. It answers only the app's address, rate limits by address, stores nothing and never logs message content. Set `ANTHROPIC_API_KEY` in the host's dashboard. The browser side is in `src/assistant/`.
+
+Using the assistant sends project content to an AI service. Check the firm's policy on AI and client data before using it with real engagement data.
+
 Not built: live multi-device sessions over a network (Phase 5). That needs a hosting and data residency decision first.
 
 ## Run
