@@ -9,6 +9,8 @@ export type RoleDef = { id: string; name: Bi }
 export type Unit = { id: string; name: Bi; roles: RoleDef[] }
 export type Entity = { id: string; name: Bi; short: Bi; color: string; units: Unit[] }
 export type Line = { id: string; from: string; to: string; type: 'reporting' | 'governance' }
+export type Extent = 'positions' | 'raci' | 'model'
+export const extentOf = (p: { extent?: Extent } | null | undefined): Extent => p?.extent ?? 'model'
 export type Phase = { id: string; name: Bi }
 /** An optional group of activities inside one phase. */
 export type Process = { id: string; phase: string; name: Bi }
@@ -28,6 +30,8 @@ export type Project = {
   guest?: { projectId: string; entityId?: string; rid?: string; collector?: boolean }
   /** How positions are captured: privately by each entity, or assigned live on the shared board. Older files have none, which means private. */
   mode?: 'private' | 'live'
+  /** How far the project goes. Steps past it are hidden, never deleted. Default: the full operating model. */
+  extent?: Extent
   /** responses[rid]: one person's answers, received by code. Several people can answer for one entity. */
   responses?: Record<string, Resp>
   /** hiddenNotes['rid|activityId']: written comments the lead chose not to show. */

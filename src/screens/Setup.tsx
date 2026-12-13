@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { useShared } from '../room'
 import { Ink } from '../ui'
 import { useI18n, useProject } from '../App'
-import { bi, palette, uid, type Activity, type Bi, type Entity, type Line, type Phase, type Process, type Project, type Unit } from '../types'
+import { bi, extentOf, palette, uid, type Activity, type Bi, type Entity, type Line, type Phase, type Process, type Project, type Unit } from '../types'
 import type { Key } from '../i18n'
 
 type Tab = 'details' | 'structure' | 'phases' | 'activities'
@@ -157,6 +157,17 @@ export default function Setup({ next }: { next: () => void }) {
             </svg>
             <b>{t(`mode_${m}` as Key)}</b>
             <span>{t(`mode_${m}_d` as Key)}</span>
+          </button>
+        ))}
+      </section>
+
+      <section className="mode-pick ext-pick" role="radiogroup" aria-label={t('ext_title')}>
+        <div className="mode-head"><h2>{t('ext_title')}</h2><p className="muted">{t('ext_help')}</p></div>
+        {(['positions', 'raci', 'model'] as const).map((x, i) => (
+          <button key={x} role="radio" aria-checked={extentOf(p) === x} className={`mode-card ${extentOf(p) === x ? 'on' : ''}`} onClick={() => update((y) => ({ ...y, extent: x }))}>
+            <span className="ext-bars" aria-hidden="true">{[0, 1, 2].map((n) => <i key={n} className={n <= i ? 'on' : ''} />)}</span>
+            <b>{t(`ext_${x}` as Key)}</b>
+            <span>{t(`ext_${x}_d` as Key)}</span>
           </button>
         ))}
       </section>

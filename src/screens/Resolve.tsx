@@ -2,7 +2,8 @@ import { useShared } from '../room'
 import { Comments } from './Collect'
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { AddActivity } from './AddActivity'
-import { finalRoles, finalStatus, isJoint, isResolved, issues, procOf, statusOf, type Mark } from '../types'
+import { ExportPositions } from './ExportPositions'
+import { extentOf, finalRoles, finalStatus, isJoint, isResolved, issues, procOf, statusOf, type Mark } from '../types'
 import type { Key } from '../i18n'
 
 const marks: Mark[] = ['R', 'A', 'C', 'I', '-']
@@ -82,7 +83,7 @@ export default function Resolve({ next, toSetup }: { next: () => void; toSetup: 
         </div>
         <div className="row">
           {open.length > 0 && <span className={`status ${nResolved === open.length ? 'status-agreed' : 'status-noA'}`}>{t('resolvedCount').replace('{n}', String(nResolved)).replace('{m}', String(open.length))}</span>}
-          <button className="btn btn-primary" onClick={next}>{t('toRaci')}</button>
+          {extentOf(p) === 'positions' ? <ExportPositions /> : <button className="btn btn-primary" onClick={next}>{t('toRaci')}</button>}
         </div>
       </div>
 
@@ -93,7 +94,7 @@ export default function Resolve({ next, toSetup }: { next: () => void; toSetup: 
             <h2>{t('resolvedTitle')}</h2>
             <p>{t('resolvedBody')}</p>
           </div>
-          <button className="btn btn-white" onClick={next}>{t('toRaci')}</button>
+          {extentOf(p) === 'positions' ? <ExportPositions className="btn btn-white" /> : <button className="btn btn-white" onClick={next}>{t('toRaci')}</button>}
         </section>
       )}
 

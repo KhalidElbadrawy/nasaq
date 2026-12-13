@@ -1300,3 +1300,14 @@ html[dir='rtl'] .hero-fx { scale: -1 1; }
 .add-act label.check { display: flex; align-self: start; margin-block-start: 27px; padding-block-end: 9px; }
 .add-act-row { display: flex; flex-wrap: wrap; gap: 14px; }
 .add-act-row label:not(.check) { flex: 1; min-inline-size: 160px; }
+
+/* How far the project goes: three levels beside the capture choice. */
+.ext-pick { grid-template-columns: minmax(0, .9fr) repeat(3, minmax(0, 1fr)); }
+.ext-pick .mode-card { padding: 16px 18px; }
+.ext-pick .mode-card b { font-size: 16px; }
+.ext-pick .mode-card > span:last-child { font-size: 13px; }
+.ext-bars { display: flex; gap: 4px; margin-block-end: 4px; }
+.ext-bars i { inline-size: 22px; block-size: 6px; border-radius: 3px; background: var(--line-strong, var(--line)); }
+.ext-bars i.on { background: var(--cobalt); }
+@media (max-width: 1100px) { .ext-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ext-pick .mode-head { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .ext-pick { grid-template-columns: 1fr; } }

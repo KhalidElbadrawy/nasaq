@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { useI18n, useProject, type Screen } from '../App'
+import { stepsOf, useI18n, useProject, type Screen } from '../App'
 import { CountUp } from '../ui'
 import { modelFindings } from '../model'
 import { finalRoles, isResolved, issues, progressOf, signoffState, statusOf } from '../types'
@@ -27,7 +27,9 @@ export default function Overview({ go }: { go: (s: Screen) => void }) {
 
   const live = p.mode === 'live'
   const nSettled = p.activities.filter((a) => isResolved(p, a.id)).length
-  const steps: Step[] = live ? [
+  const shown = stepsOf(p)
+  const hasRaci = shown.includes('raci')
+  const all: Step[] = live ? [
     { id: 'setup', pct: ready ? 100 : nE || nA ? 50 : 0, line: f('ov_setup', nE, nA) },
     { id: 'live', pct: ready ? claimPct : 0, line: f('lv_count', nSettled, nA) },
     { id: 'raci', pct: nE && ready && nSettled === nA ? Math.round((signed / nE) * 100) : 0, line: f('ov_raci', signed, nE) },
@@ -40,6 +42,7 @@ export default function Overview({ go }: { go: (s: Screen) => void }) {
     { id: 'raci', pct: nE && allResolved ? Math.round((signed / nE) * 100) : 0, line: f('ov_raci', signed, nE) },
     { id: 'model', pct: !p.forums.length ? 0 : mf.length ? 60 : 100, line: p.forums.length ? f('ov_model', p.forums.length, mf.length) : t('ov_noModel') },
   ]
+  const steps = all.filter((x) => shown.includes(x.id))
   const total = Math.round(steps.reduce((s, x) => s + x.pct, 0) / steps.length)
   const nextStep = steps.find((s) => s.pct < 100)
   const R = 54
@@ -63,16 +66,18 @@ export default function Overview({ go }: { go: (s: Screen) => void }) {
         <div className="ov-head">
           <span className="ov-eyebrow">{L(p.client) || t('ov_title')}</span>
           <h1>{L(p.name) || t('untitled')}</h1>
-          <p>{nextStep ? t(`ov_next_${nextStep.id}` as Key) : t('ov_next_done')}</p>
+          <p>{nextStep ? t(`ov_next_${nextStep.id}` as Key) : t(hasRaci ? 'ov_next_done' : 'ext_done')}</p>
           <div className="row">
-            <button className="btn btn-white" onClick={() => go(nextStep?.id ?? 'raci')}>{nextStep ? `${t('ov_continue')}: ${t(`step_${nextStep.id}` as Key)}` : t('ov_export')}</button>
+            <button className="btn btn-white" onClick={() => go(nextStep?.id ?? shown[shown.length - 1])}>{nextStep ? `${t('ov_continue')}: ${t(`step_${nextStep.id}` as Key)}` : t(shown.includes('raci') ? 'ov_export' : 'ext_ov')}</button>
           </div>
         </div>
         <dl className="ov-nums">
           <div><dt>{t('ov_entities')}</dt><dd><CountUp value={nE} /></dd></div>
           <div><dt>{t('ov_activities')}</dt><dd><CountUp value={nA} /></dd></div>
           <div><dt>{t('ov_open')}</dt><dd><CountUp value={live ? nA - nSettled : captured ? open.length - resolved : 0} /></dd></div>
-          <div><dt>{t('ov_signed')}</dt><dd><CountUp value={signed} /><small>/{nE}</small></dd></div>
+          {hasRaci
+            ? <div><dt>{t('ov_signed')}</dt><dd><CountUp value={signed} /><small>/{nE}</small></dd></div>
+            : <div><dt>{t('ext_settled')}</dt><dd><CountUp value={nSettled} /><small>/{nA}</small></dd></div>}
         </dl>
       </section>
 
@@ -106,7 +111,7 @@ export default function Overview({ go }: { go: (s: Screen) => void }) {
                   <b>{L(e.name)}</b>
                   <span className="ov-ebar"><i style={{ inlineSize: `${nA ? (n / nA) * 100 : 0}%` }} /></span>
                   <span className="muted small">{n}/{nA}</span>
-                  <span className={`status so-badge-${so}`}>{t(`so_${so}` as Key)}</span>
+                  {hasRaci && <span className={`status so-badge-${so}`}>{t(`so_${so}` as Key)}</span>}
                 </motion.li>
               )
             })}

@@ -3,7 +3,8 @@ import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, use
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { isRoom, useShared } from '../room'
 import { AddActivity } from './AddActivity'
-import { finalRoles, finalStatus, isJoint, isResolved, procOf, type Activity, type Entity, type Project, type Role } from '../types'
+import { ExportPositions } from './ExportPositions'
+import { extentOf, finalRoles, finalStatus, isJoint, isResolved, procOf, type Activity, type Entity, type Project, type Role } from '../types'
 import type { Key } from '../i18n'
 
 const roles: Role[] = ['R', 'A', 'C', 'I']
@@ -152,7 +153,7 @@ export default function Live({ next, toSetup }: { next: () => void; toSetup: () 
         <div className="row">
           <span className={`status ${nDone === p.activities.length ? 'status-agreed' : 'status-noA'}`}>{t('lv_count').replace('{n}', String(nDone)).replace('{m}', String(p.activities.length))}</span>
           {nParked > 0 && <span className="status status-parked">{t('lv_parkedN').replace('{n}', String(nParked))}</span>}
-          <button className="btn btn-primary" onClick={next}>{t('toRaci')}</button>
+          {extentOf(p) === 'positions' ? <ExportPositions /> : <button className="btn btn-primary" onClick={next}>{t('toRaci')}</button>}
         </div>
       </div>
 

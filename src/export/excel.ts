@@ -4,7 +4,8 @@ import { buildModel } from './om'
 
 const argb = (hex: string) => `FF${hex}`
 
-export async function exportExcel(p: Project, lang: Lang) {
+/** With `positionsOnly` the workbook stops at the positions and the record of open points. */
+export async function exportExcel(p: Project, lang: Lang, positionsOnly = false) {
   const ExcelJS = (await import('exceljs/dist/exceljs.min.js')).default
   const r = buildReport(p, lang)
   const wb = new ExcelJS.Workbook()
@@ -40,7 +41,7 @@ export async function exportExcel(p: Project, lang: Lang) {
 
   // RACI
   const nE = r.entities.length
-  const raci = sheet(r.t('step_raci'), [44, 38, ...r.entities.map(() => 16), 20], 1)
+  const raci = sheet(r.t(positionsOnly ? 'ext_sheet' : 'step_raci'), [44, 38, ...r.entities.map(() => 16), 20], 1)
   header(raci, [r.t('activity'), r.t('x_other'), ...r.entities.map((e) => e.short), r.t('check')])
   for (const ph of r.phases) {
     const pr = raci.addRow([ph.name])
@@ -78,6 +79,11 @@ export async function exportExcel(p: Project, lang: Lang) {
   const log = sheet(r.t('x_log'), [40, 18, 40, 40, 50, 16, 22])
   header(log, [r.t('activity'), r.t('check'), r.t('x_claims'), r.t('x_decision'), r.t('x_reason'), r.t('x_status'), r.t('when')])
   for (const l of r.log) body(log, [l.title, l.claimStatus, l.claims, l.decision, l.note, l.statusLabel, l.when])
+
+  if (positionsOnly) {
+    download(await wb.xlsx.writeBuffer(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', `${r.fileBase} - ${r.t('ext_sheet')}.xlsx`)
+    return
+  }
 
   // Trace: one row per cell of the matrix
   const tr = sheet(r.t('x_trace'), [40, 34, 20, 18, 22, 50])

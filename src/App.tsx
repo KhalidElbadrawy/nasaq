@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { type Bi, type Lang, type Project, prune } from './types'
+import { type Bi, type Lang, type Project, prune, extentOf } from './types'
 import { dict, type Key } from './i18n'
 import { downloadProject, listProjects, saveProject } from './store'
 import { fromOutline, unpack } from './codes'
@@ -38,7 +38,10 @@ export const useProject = () => useContext(ProjectCtx)
 
 const privateSteps: Screen[] = ['setup', 'claim', 'reveal', 'resolve', 'raci', 'model']
 const liveSteps: Screen[] = ['setup', 'live', 'raci', 'model']
-export const stepsOf = (p: Project | null) => (p?.mode === 'live' ? liveSteps : privateSteps)
+export const stepsOf = (p: Project | null) => {
+  const ext = extentOf(p)
+  return (p?.mode === 'live' ? liveSteps : privateSteps).filter((s) => (s !== 'model' || ext === 'model') && (s !== 'raci' || ext !== 'positions'))
+}
 
 export default function App() {
   const [lang, setLang] = useState<Lang>('en')
@@ -178,8 +181,11 @@ export default function App() {
     const ready = p.entities.length > 0 && p.activities.length > 0
     const captured = ready && progressOf(p) === 100
     const settled = captured && issues(p).every((a) => isResolved(p, a.id))
-    if (p.mode === 'live') return [ready, settled, settled && p.entities.every((e) => signoffState(p, e.id) === 'confirmed'), p.forums.length > 0 && modelFindings(p).length === 0]
-    return [ready, captured, ready && !!p.revealedAt, settled, settled && p.entities.every((e) => signoffState(p, e.id) === 'confirmed'), p.forums.length > 0 && modelFindings(p).length === 0]
+    const done: Partial<Record<Screen, boolean>> = {
+      setup: ready, live: settled, claim: captured, reveal: ready && !!p.revealedAt, resolve: settled,
+      raci: settled && p.entities.every((e) => signoffState(p, e.id) === 'confirmed'), model: p.forums.length > 0 && modelFindings(p).length === 0,
+    }
+    return steps.map((s) => !!done[s])
   })()
 
   return (
