@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useI18n, useProject } from '../App'
 import { Sheet } from '../qr'
 import { isRoom } from '../room'
-import { bi, uid, type Activity } from '../types'
+import { bi, uid, type Activity, type Phase, type Process } from '../types'
+
+const NEW = '+new'
 
 /**
  * Adds an activity in the middle of a session, without leaving the screen the room is looking at.
@@ -16,25 +18,34 @@ export function AddActivity({ after, onAdded, className = 'btn btn-quiet' }: { a
   const [phase, setPhase] = useState('')
   const [proc, setProc] = useState('')
   const [decision, setDecision] = useState(false)
-  if (isRoom || !p.phases.length) return null
+  const [newPhase, setNewPhase] = useState('')
+  const [newProc, setNewProc] = useState('')
+  if (isRoom) return null
 
   const start = () => {
     setTitle('')
-    setPhase(after?.phase ?? p.phases[0].id)
+    setPhase(after?.phase ?? p.phases[0]?.id ?? NEW)
     setProc(after?.process ?? '')
     setDecision(false)
+    setNewPhase('')
+    setNewProc('')
     setOpen(true)
   }
   const procs = (p.processes ?? []).filter((x) => x.phase === phase)
+  const name = (text: string) => (lang === 'ar' ? bi('', text) : bi(text, ''))
+  // A new phase or process needs its name before the activity can be added.
+  const ready = !!title.trim() && (phase !== NEW || !!newPhase.trim()) && (proc !== NEW || !!newProc.trim())
   const add = () => {
-    const text = title.trim()
-    if (!text) return
-    const a: Activity = { id: uid(), phase, process: procs.some((x) => x.id === proc) ? proc : undefined, title: lang === 'ar' ? bi('', text) : bi(text, ''), decision }
+    if (!ready) return
+    const ph: Phase | undefined = phase === NEW ? { id: uid(), name: name(newPhase.trim()) } : undefined
+    const phaseId = ph?.id ?? phase
+    const pr: Process | undefined = proc === NEW ? { id: uid(), phase: phaseId, name: name(newProc.trim()) } : undefined
+    const a: Activity = { id: uid(), phase: phaseId, process: pr?.id ?? (procs.some((x) => x.id === proc) ? proc : undefined), title: name(title.trim()), decision }
     update((x) => {
       const at = after ? x.activities.findIndex((y) => y.id === after.id) : -1
       const list = [...x.activities]
       list.splice(at < 0 ? list.length : at + 1, 0, a)
-      return { ...x, activities: list }
+      return { ...x, phases: ph ? [...x.phases, ph] : x.phases, processes: pr ? [...(x.processes ?? []), pr] : x.processes, activities: list }
     })
     setOpen(false)
     onAdded(a.id)
@@ -49,19 +60,23 @@ export function AddActivity({ after, onAdded, className = 'btn btn-quiet' }: { a
             <label><span>{t('activity')}</span><input autoFocus dir={lang === 'ar' ? 'rtl' : 'ltr'} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
             <div className="add-act-row">
               <label><span>{t('phase')}</span>
-                <select value={phase} onChange={(e) => { setPhase(e.target.value); setProc('') }}>{p.phases.map((ph) => <option key={ph.id} value={ph.id}>{L(ph.name) || t('phaseName')}</option>)}</select>
+                <select value={phase} onChange={(e) => { setPhase(e.target.value); setProc('') }}>
+                  {p.phases.map((ph) => <option key={ph.id} value={ph.id}>{L(ph.name) || t('phaseName')}</option>)}
+                  <option value={NEW}>+ {t('newPhase')}</option>
+                </select>
+                {phase === NEW && <input autoFocus dir={lang === 'ar' ? 'rtl' : 'ltr'} value={newPhase} placeholder={t('phaseName')} aria-label={t('phaseName')} onChange={(e) => setNewPhase(e.target.value)} />}
               </label>
-              {procs.length > 0 && (
-                <label><span>{t('process')}</span>
-                  <select value={proc} onChange={(e) => setProc(e.target.value)}>
-                    <option value="">{t('noProcess')}</option>
-                    {procs.map((x) => <option key={x.id} value={x.id}>{L(x.name) || t('processName')}</option>)}
-                  </select>
-                </label>
-              )}
+              <label><span>{t('process')}</span>
+                <select value={proc} onChange={(e) => setProc(e.target.value)}>
+                  <option value="">{t('noProcess')}</option>
+                  {procs.map((x) => <option key={x.id} value={x.id}>{L(x.name) || t('processName')}</option>)}
+                  <option value={NEW}>+ {t('newProcess')}</option>
+                </select>
+                {proc === NEW && <input autoFocus dir={lang === 'ar' ? 'rtl' : 'ltr'} value={newProc} placeholder={t('processName')} aria-label={t('processName')} onChange={(e) => setNewProc(e.target.value)} />}
+              </label>
               <label className="check"><input type="checkbox" checked={decision} onChange={(e) => setDecision(e.target.checked)} />{t('decision')}</label>
             </div>
-            <div className="row"><div className="spacer" /><button type="button" className="btn btn-quiet" onClick={() => setOpen(false)}>{t('close')}</button><button type="submit" className="btn btn-primary" disabled={!title.trim()}>{t('addActivity')}</button></div>
+            <div className="row"><div className="spacer" /><button type="button" className="btn btn-quiet" onClick={() => setOpen(false)}>{t('close')}</button><button type="submit" className="btn btn-primary" disabled={!ready}>{t('addActivity')}</button></div>
           </form>
         </Sheet>
       )}
