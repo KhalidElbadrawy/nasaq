@@ -20,7 +20,9 @@ const tabs: Tab[] = ['details', 'structure', 'phases', 'activities']
 export function BiInput({ label, value, onChange, hint, kind }: { label: string; value: Bi; onChange: (v: Bi) => void; hint?: string; kind?: TKind }) {
   const { t, lang } = useI18n()
   const { project } = useProject()
-  const on = Boolean(kind && project.translate !== false && !isRoom)
+  // One field while the project translates. A field without a `kind`, the client name, is shown the same way but is never sent.
+  const one = project.translate !== false && !isRoom
+  const on = Boolean(kind && one)
   const [state, setState] = useState<{ s: 'busy' | 'failed'; from: Lang } | null>(null)
   const live = useRef({ value, onChange })
   live.current = { value, onChange }
@@ -69,7 +71,7 @@ export function BiInput({ label, value, onChange, hint, kind }: { label: string;
   const accept = () => { const next = { ...value }; delete next.auto; onChange(next) }
 
   const input = (k: Lang) => {
-    const field = <input key={k} dir={k === 'ar' ? 'rtl' : 'ltr'} lang={k} value={value[k]} placeholder={on ? undefined : t(k === 'ar' ? 'arabic' : 'english')} aria-label={on ? label : `${label}, ${k === 'ar' ? 'Arabic' : 'English'}`} onChange={(e) => edit(k, e.target.value)} onBlur={() => { if (pending.current === k) run(k) }} />
+    const field = <input key={k} dir={k === 'ar' ? 'rtl' : 'ltr'} lang={k} value={value[k]} placeholder={one ? undefined : t(k === 'ar' ? 'arabic' : 'english')} aria-label={one ? label : `${label}, ${k === 'ar' ? 'Arabic' : 'English'}`} onChange={(e) => edit(k, e.target.value)} onBlur={() => { if (pending.current === k) run(k) }} />
     if (!on) return field
     const suggested = value.auto === k && Boolean(value[k])
     const filling = state?.s === 'busy' && state.from !== k && !suggested
@@ -84,9 +86,9 @@ export function BiInput({ label, value, onChange, hint, kind }: { label: string;
   }
   // With translation on, one field in the interface language. Otherwise both, the interface language first.
   return (
-    <div className={`bi ${on ? 'one' : ''}`} role="group" aria-label={label}>
+    <div className={`bi ${one ? 'one' : ''}`} role="group" aria-label={label}>
       <span className="bi-label">{label}{hint && <small> {hint}</small>}</span>
-      {on ? input(lang) : lang === 'ar' ? [input('ar'), input('en')] : [input('en'), input('ar')]}
+      {one ? input(lang) : lang === 'ar' ? [input('ar'), input('en')] : [input('en'), input('ar')]}
     </div>
   )
 }

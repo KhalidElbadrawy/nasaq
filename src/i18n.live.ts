@@ -107,7 +107,7 @@ export const liveEn = {
   room_waitHelp: 'Keep the lead’s window open. This screen follows it.',
 
   tr_title: 'Automatic translation',
-  tr_help: 'Type each name once, in this language. The other language is filled in for you. Only these names are sent to the Nasaq translation service, which uses Claude. The client name, positions, comments and decisions are never sent.',
+  tr_help: 'Type each name once, in this language. The other language is filled in for you. Only these names are sent to the Nasaq translation service, which uses Claude. The client name is not translated and is never sent, nor are positions, comments and decisions.',
   tr_offHelp: 'Off. You enter both languages yourself, and nothing typed in this project leaves this device.',
   tr_suggested: 'Suggested',
   tr_acceptHint: 'Filled in by automatic translation. Select to accept it, or edit the text.',
@@ -224,7 +224,7 @@ export const liveAr: typeof liveEn = {
   room_waitHelp: 'أبقِ نافذة مسؤول المشروع مفتوحة. هذه الشاشة تتبعها.',
 
   tr_title: 'الترجمة التلقائية',
-  tr_help: 'اكتب كل اسم مرة واحدة بهذه اللغة، وتُستكمل اللغة الأخرى تلقائيًا. تُرسل هذه الأسماء فقط إلى خدمة الترجمة في نسق التي تستخدم Claude. لا يُرسل اسم العميل ولا المواقف ولا التعليقات ولا القرارات.',
+  tr_help: 'اكتب كل اسم مرة واحدة بهذه اللغة، وتُستكمل اللغة الأخرى تلقائيًا. تُرسل هذه الأسماء فقط إلى خدمة الترجمة في نسق التي تستخدم Claude. اسم العميل لا يُترجم ولا يُرسل أبدًا، وكذلك المواقف والتعليقات والقرارات.',
   tr_offHelp: 'متوقفة. تُدخل اللغتين بنفسك، ولا يغادر هذا الجهاز أي شيء يُكتب في هذا المشروع.',
   tr_suggested: 'مقترح',
   tr_acceptHint: 'أُدخل بالترجمة التلقائية. اختره لاعتماده أو عدّل النص.',
